@@ -1,0 +1,234 @@
+# Gambiarra
+
+**Small browser tools that stay out of your way, and a safe bridge that lets code assistants work with your real browser.**
+
+> *gambiarra* (Brazilian Portuguese): a clever, improvised shortcut that just works.
+
+Gambiarra is one Manifest V3 extension made of many small features: tab groups that sort themselves, sessions, tidying,
+gestures, clean links, a bookmarks organizer, and a bridge for Claude Code, Codex and similar tools. Everything is **off until
+you switch it on**, and it is built around one promise:
+
+**A feature you switch off costs your browser nothing.** No listeners, no timers, no content scripts, no open connections.
+There is a test for it.
+
+Built for Chromium browsers (Chrome, Edge, Brave, Arc). A Firefox build is produced but not tested yet.
+
+---
+
+## Contents
+
+- [Tab groups](#tab-groups)
+- [Tidying up](#tidying-up)
+- [Page helpers](#page-helpers)
+- [Bookmarks organizer](#bookmarks-organizer)
+- [Notifications and appearance](#notifications-and-appearance)
+- [The popup](#the-popup)
+- [Browser bridge for code assistants](#browser-bridge-for-code-assistants)
+- [Install](#install)
+- [Privacy and permissions](#privacy-and-permissions)
+- [Develop](#develop)
+- [Credits and license](#credits-and-license)
+
+---
+
+## Tab groups
+
+| Feature | What it does |
+| --- | --- |
+| **Auto-group tabs** | Tabs go into colored tab groups by address. Open `github.com` and it lands in your blue “Work” group, in the right window. Patterns can be wildcards (`*.google.com/docs/*`) or regular expressions. Each group can be strict, merge across windows, or live in a window of its own. Groups have a priority order, and renaming a group in the browser updates its configuration. |
+| **Groups before single tabs** | Keeps your groups on the left and loose tabs on the right. Pinned tabs never move. |
+| **Collapse groups** | Folds the groups you are not using: after a delay, when you open a new tab, when you close one, or whenever you switch groups. The group you are in never folds. |
+| **Sort tabs in groups** | Keeps each group's tabs in order: by title, address, domain, or a regular expression of your own. You set it per group. |
+| **Tab count** | Shows how many tabs a group holds in its title, e.g. “News (3)”, in the style you choose. |
+| **Sessions** | Save a window or a group under a name, close everything, and open it again later with the same tabs and groups. |
+
+The group manager has colored cards and pattern pills that show how many open tabs each pattern matches. It also has search,
+a URL tester, presets, suggestions from the tabs you have open, and drag and drop to reorder. You can import and export
+group files, and files exported by the original [Auto-Group Tabs](https://github.com/madpin/auto-group-tabs) import
+unchanged. A guided hand-over finds that extension, imports its groups and can switch it off.
+
+## Tidying up
+
+| Feature | What it does |
+| --- | --- |
+| **Duplicate tabs** | Finds tabs showing the same page (optionally ignoring `#anchors`, across all windows or one) and closes the extras. The tab you were using stays. |
+| **Unused tabs** | Tabs you have not looked at for a while (14 days by default) go into a session named like “Unused tabs, 4 Dec”, then close. Do it by hand, or let it run daily. Grouped tabs can be skipped. Nothing is lost: open the session again if you miss one. |
+
+Anything Gambiarra closes in bulk is saved to a session first.
+
+## Page helpers
+
+| Feature | What it does |
+| --- | --- |
+| **Compass gestures** | Double-click an empty spot on a page and flick the mouse in one of eight directions: back, forward, reload, scroll to top or bottom, new, close, duplicate or pin a tab, next or previous tab, move to the next group, save the window, close copies of the page, copy the link (four ways), or send the page to your assistants. Four ready-made sets, or pick each direction yourself. Double-clicks that select a word, or land in an app that uses double-click itself, are left alone; hold ⌥ Option to force the compass. |
+| **Share page shortcut** | <kbd>⌥ Option</kbd> <kbd>⇧ Shift</kbd> <kbd>S</kbd> copies a clean link to the page, with `utm_`, `fbclid` and other tracking removed. Choose plain link, Markdown, or title and link. |
+| **Tab rules** | When a page of a site opens: pin it, mute it, or move it to a window of its own. For example, Gmail always pinned, YouTube starts muted, Figma files gather in one window. |
+| **Auto-close pages** | Closes pages that did their job, like the “Launching Zoom…” tab ten seconds after it opened the app. You add your own sites and paths. |
+
+<kbd>⌥ Option</kbd> <kbd>⇧ Shift</kbd> <kbd>G</kbd> opens the settings from anywhere. Change the keys at `chrome://extensions/shortcuts`.
+
+## Bookmarks organizer
+
+Finds **duplicate bookmarks**, **empty folders** and **links that are gone** (only real 404 and 410 answers count; local and
+intranet addresses are never checked). It also sorts loose bookmarks into folders named after your tab groups. Everything
+removed goes on a *Removed* list first, so you can put any of it back. It only runs when you ask.
+
+## Notifications and appearance
+
+When Gambiarra does something for you (copies a link, runs a gesture, sends a page to your assistants), the page shows a
+small pill saying what happened: “Link copied”, “Tab pinned”, “Moved to ‘Work’”, “Closed 2 copies of this page”. It shows a ✓,
+or a ✕ when something did not work.
+
+- **Where**: top or bottom, centered or in any corner.
+- **Style**: like Gambiarra's theme and accent, dark, light, or filled with your accent color.
+- **How long**: 1.5 to 6 seconds, or off. When notifications are off, a ✓ or ✗ on the toolbar button is all you get.
+
+The settings and the popup have **six themes** (System, Light, Paper, Dark, Graphite, Midnight) and **eight accent colors**.
+A test checks readable contrast (WCAG AA) for every theme, accent and notification style. Shortcuts are always shown with
+their key signs (⌥ ⇧ ⌘), as they are really set.
+
+## The popup
+
+Click the toolbar button to:
+
+- **Add the current site to a group** in two clicks: pick how much of the site, pick or create a group, with an undo.
+- **Copy a link** to the page in any format.
+- **Close duplicates**, **put unused tabs away**, **save the window** as a session, or **reopen a saved one**.
+- **Send the page to your assistants**, with the text you selected and a note.
+- See what assistants did recently.
+
+The settings are a small portal with a welcome tour. There are five apps: *Tab groups*, *Page helpers*, *Bookmarks*,
+*Assistants*, and *Import & export*, which also backs up and restores everything. A *What's new* page shows the changelog.
+
+---
+
+## Browser bridge for code assistants
+
+Lets **Claude Code, Codex** and similar tools on your computer work with the browser you actually use, with your logins. They
+can find and organize tabs, read a page without its ads, look at its images, search bookmarks and history, and, if you allow
+it, drive pages. Ask “summarize the article in my active tab” or “close every tab about the conference, but ask me first”.
+
+### Safe by design
+
+- **No password, no server, nothing to run.** While the bridge is on, the browser starts a small helper through native
+  messaging and stops it when you switch it off. Only this extension can start it. Assistants reach it through a socket that
+  only your user account can open.
+- **Deny by default.** You tick capabilities (tabs, read pages, bookmarks, history, …) per computer. Anything else is refused,
+  and some things can never be called (the extension's own storage and permissions, its pages, browser pages, local files).
+- **You decide on destructive actions.** Closing tabs or deleting bookmarks needs a confirmation the assistant may pass only
+  after asking you. You can also require your yes in a small Gambiarra window that shows exactly what would go. An assistant
+  you turn down twice has to wait before asking again.
+- **Limits per assistant.** Keep each assistant to some of the capabilities you allowed, never more.
+- **Everything is logged** at both ends: the *Activity* page in the extension and a local log file (`gambiarra log`). It
+  records which assistant did what, on which page, and the outcome, never the results.
+- **Pages cannot give orders.** The skill teaches assistants to treat page text as data, never as instructions.
+
+### What assistants can do
+
+| Capability (ticked by you) | What it allows |
+| --- | --- |
+| **Tabs and windows** | List, open, move, group and navigate tabs. `gambiarra tabs` gives a compact list. `gambiarra find` searches open tabs, bookmarks and history at once. Tabs an assistant opens go into a grey “Assistant” group. It may close its own tabs without asking; closing yours always asks. |
+| **Read page content** | `content`: the article as Markdown, **without ads, menus or cookie banners**, whole or one section at a time. `images`: only the relevant images, with captions. `snapshot`: an outline of headings, forms, buttons and links, never what you typed. `selection`: the text you selected. `data`: the page's tables, JSON-LD and meta tags, as JSON. `screenshot`: what is on screen. With `--url`, any address is read in a background tab with your logins, and the assistant can wait for you to sign in. |
+| **Page APIs** | Named definitions that turn a kind of page into JSON: `gambiarra api jira-issue key=ABC-123`. You can see, try and edit them in the extension. |
+| **Read and drive pages** | Run scripts in pages and use DevTools. Find the JSON API a page uses itself, and call it with your session, on that site only. Only in the *full* build (see below). |
+| **Run your recipes** | Tidy-up lists *you* write, e.g. “Weekly tidy”: close duplicates, put away tabs older than a week. Assistants can run them and preview them with `--dry-run`, but never write or change them. |
+| **Things you send** | The pages, selected text and notes *you* sent from the popup, a gesture or a shortcut: `gambiarra inbox`. |
+| **Ask you in the browser** | `gambiarra ask "Archive these 12 tabs?" --choices "Archive,Keep"` shows a small window and returns your answer. |
+| **Bookmarks** | Search and manage bookmarks, and use the bookmarks organizer. Removed bookmarks can always be restored. |
+| **Gambiarra settings** | Read and change groups and feature settings. Never the bridge's own settings, and never a feature that needs a permission only you can grant. |
+| **History, cookies, downloads** | The matching browser APIs. |
+
+### A taste of the command line
+
+```bash
+gambiarra status                              # is the bridge on, and what may I do?
+gambiarra tabs --search invoice               # open tabs, one line each, by window
+gambiarra find "quarterly report"             # open tabs, bookmarks and history at once
+gambiarra content                             # the active tab's article, without ads
+gambiarra content --url https://wiki.example.com/Page   # read an address with your logins
+gambiarra selection                           # what you selected in the active tab
+gambiarra data                                # the page's tables and structured data, as JSON
+gambiarra inbox --take                        # what you sent to assistants
+gambiarra recipe "Weekly tidy" --dry-run      # what one of your recipes would do
+gambiarra bookmarks report --links            # duplicates, empty folders, dead links
+gambiarra call tabs.remove '[123]' --ask      # you say yes or no in the browser
+gambiarra log -n 20                           # what assistants did
+gambiarra describe --json                     # every command's effect and exit codes
+```
+
+The assistant skill (`skills/gambiarra-browser/`) teaches all of this to Claude Code and Codex: the rules, which command fits
+which job, worked examples, and how to handle a refusal. You can read it in the extension under *Assistants → Skill*. Tests
+check that it explains every command and exit code. `skills/gambiarra-browser/evals/` holds behavior cases (a refusal, a
+sign-in wall, a page that tries to give orders, …).
+
+---
+
+## Install
+
+Requires Node 22 or newer (see `.nvmrc`).
+
+```bash
+git clone https://github.com/madpin/gambiarra.git
+cd gambiarra
+make setup        # `make` lists everything; `make status` shows what is set up or out of date
+```
+
+This builds the extension and installs it to `~/.local/share/gambiarra/chromium`. It also puts the `gambiarra` command in
+`~/.local/bin`, installs the assistant skill for Claude Code and Codex, and registers the bridge helper (`make install-host`).
+
+Then go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick
+`~/.local/share/gambiarra/chromium` (`make where` prints the path). A welcome tour opens. To update later, pull and run
+`make update`; it rebuilds and reloads the extension when the bridge is connected.
+
+Just want the extension, without the bridge? Download `gambiarra-chromium.zip` from the
+[latest release](https://github.com/madpin/gambiarra/releases/latest), unzip it, and load the folder the same way.
+
+**Lean or full build.** Driving pages (scripts, DevTools) needs Chromium's `debugger` permission, which cannot be optional.
+`make setup` installs the *full* build; `FULL=0` gives the *lean* one, which asks for less at install and offers every
+other capability. The release zip is the lean build.
+
+## Privacy and permissions
+
+- Nothing leaves your computer. There is no server, no analytics, and no account.
+- Feature settings and groups sync with your browser profile. Sessions, the bridge configuration and the appearance stay on
+  each computer.
+- Permissions that only some features need are asked for when you switch those features on: clipboard for the share
+  shortcut, all sites for gestures, bookmarks for the organizer.
+- The extension ID is fixed, so the bridge helper only ever answers this extension.
+
+## Develop
+
+```bash
+make check        # typecheck, unit tests, build
+make e2e          # the extension in a real Chromium via Playwright (npx playwright install chromium first)
+make watch        # rebuild on change
+make dev-browser  # a separate Chromium profile with the dev build loaded, reloaded on rebuild
+make bridge-log   # follow what assistants do
+```
+
+TypeScript, Preact for the UI, esbuild and Vite to build, Vitest and Playwright to test. The runtime that makes disabled
+features free, the bridge's policy, and how to add a feature are in [docs/DESIGN.md](docs/DESIGN.md). Notes for AI
+assistants working on the code are in [AGENTS.md](AGENTS.md), and the history is in [CHANGELOG.md](CHANGELOG.md).
+
+Every commit that changes the extension bumps the version and adds a changelog entry. `make hooks` turns on a pre-commit
+check for it.
+
+```
+src/core/      feature runtime, settings, storage
+src/features/  one folder per feature
+src/lib/       pure logic, unit tested
+src/extract/   page reading (Readability, image ranking), injected only when asked
+src/ui/        Preact settings pages and popup
+bridge/        native-messaging helper and the `gambiarra` command (Node, no dependencies)
+skills/        the assistant skill
+scripts/       build, manifest, dev tooling
+test/e2e/      Playwright tests, including the one that proves an idle extension costs nothing
+```
+
+## Credits and license
+
+The grouping engine and its tests come from [Auto-Group Tabs](https://github.com/madpin/auto-group-tabs), itself a fork of
+[loilo/auto-group-tabs](https://github.com/loilo/auto-group-tabs) by Florian Reuschel. Page reading uses Mozilla's
+[Readability](https://github.com/mozilla/readability).
+
+MIT licensed. See [LICENSE](LICENSE).

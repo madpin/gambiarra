@@ -1,0 +1,13 @@
+<!doctype html>
+<title>Gestures</title>
+<style>body{margin:0;font:16px sans-serif} p{width:900px;margin:20px} #app{width:300px;height:120px;background:#eee;margin:20px} iframe{width:400px;height:200px;border:0;margin:20px} .tall{height:3000px}</style>
+<p id="text">Short line.</p>
+<div id="app">An app that uses double-click itself</div>
+<iframe id="frame" srcdoc="<!doctype html><body style='margin:0;height:200px;background:#ddf'><p style='width:380px'>Inside a frame.</p></body>"></iframe>
+<div class="tall"></div>
+<script>
+  // Stops the event for everyone else, and uses double-click itself
+  document.getElementById('app').addEventListener('dblclick', e => e.preventDefault())
+  // A page that stops double-clicks from reaching anything else (the compass still sees them first)
+  document.addEventListener('dblclick', e => { if (e.target.id === 'text') e.stopPropagation() })
+</script>

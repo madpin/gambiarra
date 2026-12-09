@@ -1,0 +1,220 @@
+/**
+ * Feature settings: plain data plus hand-written normalization.
+ *
+ * This module is imported by the background worker as well as by the UI, so it
+ * must stay free of browser APIs and heavy dependencies.
+ */
+import { type GestureActions, defaultGestureActions, normalizeGestureActions } from '../lib/gestures'
+import { defaultDuplicateOptions } from '../lib/duplicates'
+import { type LinkFormat, normalizeLinkFormat } from '../lib/links'
+import { DEFAULT_STALE_DAYS, clampStaleDays } from '../lib/stale'
+import { normalizeHosts } from '../lib/closing'
+import { type TabRule, normalizeTabRules } from '../lib/tab-rules'
+import { tabCountStyles, type TabCountStyle } from '../lib/tab-count'
+
+export type CloseRule = {
+  id: string
+  name: string
+  enabled: boolean
+  /** Host suffixes, e.g. "zoom.us" matches zoom.us and *.zoom.us */
+  hosts: string[]
+  /** Only close when the URL path matches this regular expression (empty: any) */
+  pathRegex: string
+  /** Seconds to wait after the page finished loading */
+  delaySeconds: number
+}
+
+export const MIN_COLLAPSE_DELAY_SECONDS = 30
+export const MAX_COLLAPSE_DELAY_SECONDS = 24 * 60 * 60
+
+export type FeatureSettings = {
+  /** Put tabs into groups by URL pattern (the groups themselves are stored separately) */
+  autoGroup: { enabled: boolean }
+  /** Keep every tab group in front of all ungrouped tabs */
+  groupsFirst: { enabled: boolean }
+  collapse: {
+    enabled: boolean
+    afterDelay: boolean
+    delaySeconds: number
+    onNewTab: boolean
+    onTabClose: boolean
+    othersOnSwitch: boolean
+  }
+  /** Keep the tabs of a group sorted, as configured on each group */
+  tabSort: { enabled: boolean }
+  tabCount: { enabled: boolean; style: TabCountStyle }
+  /** Close pages that have served their purpose (e.g. the Zoom "launching" tab) */
+  autoClose: { enabled: boolean; rules: CloseRule[] }
+  /** When a page of a site opens: pin it, mute it, or move it to a window of its own */
+  tabRules: { enabled: boolean; rules: TabRule[] }
+  /** Keyboard shortcut that copies a clean link to the current page */
+  share: { enabled: boolean; stripTracking: boolean; format: LinkFormat }
+  /** Double-click an empty part of a page: a compass whose eight directions run actions (needs access to all sites) */
+  gestures: { enabled: boolean; actions: GestureActions }
+  /** Save a window or a group of tabs under a name and open it again later (the sessions are stored on this computer) */
+  sessions: { enabled: boolean }
+  /** Find tabs that show the same page and close the extras, when asked */
+  duplicates: { enabled: boolean; ignoreHash: boolean; allWindows: boolean }
+  /** Put tabs you have not used for a while away into a session */
+  staleTabs: { enabled: boolean; days: number; skipGrouped: boolean; autoClose: boolean }
+  /** Bookmarks organizer: duplicates, empty folders, dead links, sorting by your groups; only when you ask (needs the bookmarks permission) */
+  bookmarks: { enabled: boolean }
+  /**
+   * Lets a local code assistant drive the browser. Only the on/off switch is a
+   * synced setting; the capabilities are per device (storage.local),
+   * so switching it on here never makes another computer start listening.
+   */
+  bridge: { enabled: boolean }
+}
+
+export type FeatureId = keyof FeatureSettings
+
+export const featureIds = [
+  'autoGroup',
+  'groupsFirst',
+  'collapse',
+  'tabSort',
+  'tabCount',
+  'autoClose',
+  'tabRules',
+  'share',
+  'gestures',
+  'sessions',
+  'duplicates',
+  'staleTabs',
+  'bookmarks',
+  'bridge',
+] as const satisfies readonly FeatureId[]
+
+export const defaultCloseRules = (): CloseRule[] => [
+  {
+    id: 'zoom',
+    name: 'Zoom launcher',
+    enabled: true,
+    hosts: ['zoom.us'],
+    pathRegex: '^/(j|s|wc/join)/',
+    delaySeconds: 10,
+  },
+]
+
+export const defaultSettings = (): FeatureSettings => ({
+  autoGroup: { enabled: false },
+  groupsFirst: { enabled: false },
+  collapse: {
+    enabled: false,
+    afterDelay: true,
+    delaySeconds: 120,
+    onNewTab: false,
+    onTabClose: false,
+    othersOnSwitch: false,
+  },
+  tabSort: { enabled: false },
+  tabCount: { enabled: false, style: 'parentheses' },
+  autoClose: { enabled: false, rules: defaultCloseRules() },
+  tabRules: { enabled: false, rules: [] },
+  share: { enabled: false, stripTracking: true, format: 'url' },
+  gestures: { enabled: false, actions: defaultGestureActions() },
+  sessions: { enabled: false },
+  duplicates: { enabled: false, ...defaultDuplicateOptions() },
+  staleTabs: { enabled: false, days: DEFAULT_STALE_DAYS, skipGrouped: true, autoClose: false },
+  bookmarks: { enabled: false },
+  bridge: { enabled: false },
+})
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
+export function clampCollapseDelay(value: unknown) {
+  const n = Math.round(Number(value))
+  if (!Number.isFinite(n)) return defaultSettings().collapse.delaySeconds
+  return Math.min(
+    MAX_COLLAPSE_DELAY_SECONDS,
+    Math.max(MIN_COLLAPSE_DELAY_SECONDS, n),
+  )
+}
+
+function normalizeRule(raw: unknown): CloseRule | undefined {
+  if (!isObject(raw)) return undefined
+  const hosts = Array.isArray(raw.hosts) ? normalizeHosts(raw.hosts) : []
+  if (!hosts.length) return undefined
+  // An invalid expression is kept as typed: it matches nothing (see ruleFor), which is
+  // the safe reading. Widening it to "match everything" would close pages by accident.
+  const pathRegex = typeof raw.pathRegex === 'string' ? raw.pathRegex : ''
+  const delay = Math.round(Number(raw.delaySeconds))
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : crypto.randomUUID(),
+    name: typeof raw.name === 'string' ? raw.name : hosts[0],
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
+    hosts,
+    pathRegex,
+    delaySeconds: Number.isFinite(delay) ? Math.min(3600, Math.max(0, delay)) : 10,
+  }
+}
+
+/** Fill in missing or invalid values, so that stored settings can evolve */
+export function normalizeSettings(raw: unknown): FeatureSettings {
+  const d = defaultSettings()
+  const stored = isObject(raw) ? raw : {}
+  const section = (key: FeatureId): Record<string, unknown> =>
+    isObject(stored[key]) ? stored[key] : {}
+  const bool = (s: Record<string, unknown>, k: string, fallback: boolean) =>
+    typeof s[k] === 'boolean' ? s[k] : fallback
+
+  const collapse = section('collapse')
+  const tabCount = section('tabCount')
+  const autoClose = section('autoClose')
+  const share = section('share')
+  const duplicates = section('duplicates')
+  const staleTabs = section('staleTabs')
+  const tabRules = section('tabRules')
+
+  return {
+    autoGroup: { enabled: bool(section('autoGroup'), 'enabled', d.autoGroup.enabled) },
+    groupsFirst: { enabled: bool(section('groupsFirst'), 'enabled', d.groupsFirst.enabled) },
+    collapse: {
+      enabled: bool(collapse, 'enabled', d.collapse.enabled),
+      afterDelay: bool(collapse, 'afterDelay', d.collapse.afterDelay),
+      delaySeconds: clampCollapseDelay(collapse.delaySeconds ?? d.collapse.delaySeconds),
+      onNewTab: bool(collapse, 'onNewTab', d.collapse.onNewTab),
+      onTabClose: bool(collapse, 'onTabClose', d.collapse.onTabClose),
+      othersOnSwitch: bool(collapse, 'othersOnSwitch', d.collapse.othersOnSwitch),
+    },
+    tabSort: { enabled: bool(section('tabSort'), 'enabled', d.tabSort.enabled) },
+    tabCount: {
+      enabled: bool(tabCount, 'enabled', d.tabCount.enabled),
+      style: tabCountStyles.includes(tabCount.style as TabCountStyle)
+        ? (tabCount.style as TabCountStyle)
+        : d.tabCount.style,
+    },
+    autoClose: {
+      enabled: bool(autoClose, 'enabled', d.autoClose.enabled),
+      rules: Array.isArray(autoClose.rules)
+        ? autoClose.rules.flatMap(r => normalizeRule(r) ?? [])
+        : d.autoClose.rules,
+    },
+    tabRules: {
+      enabled: bool(tabRules, 'enabled', d.tabRules.enabled),
+      rules: normalizeTabRules(tabRules.rules),
+    },
+    share: {
+      enabled: bool(share, 'enabled', d.share.enabled),
+      stripTracking: bool(share, 'stripTracking', d.share.stripTracking),
+      format: normalizeLinkFormat(share.format),
+    },
+    gestures: { enabled: bool(section('gestures'), 'enabled', d.gestures.enabled), actions: normalizeGestureActions(section('gestures').actions) },
+    sessions: { enabled: bool(section('sessions'), 'enabled', d.sessions.enabled) },
+    duplicates: {
+      enabled: bool(duplicates, 'enabled', d.duplicates.enabled),
+      ignoreHash: bool(duplicates, 'ignoreHash', d.duplicates.ignoreHash),
+      allWindows: bool(duplicates, 'allWindows', d.duplicates.allWindows),
+    },
+    staleTabs: {
+      enabled: bool(staleTabs, 'enabled', d.staleTabs.enabled),
+      days: clampStaleDays(staleTabs.days ?? d.staleTabs.days),
+      skipGrouped: bool(staleTabs, 'skipGrouped', d.staleTabs.skipGrouped),
+      autoClose: bool(staleTabs, 'autoClose', d.staleTabs.autoClose),
+    },
+    bookmarks: { enabled: bool(section('bookmarks'), 'enabled', d.bookmarks.enabled) },
+    bridge: { enabled: bool(section('bridge'), 'enabled', d.bridge.enabled) },
+  }
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Quarterly figures</title>
+  <meta name="description" content="Sales by region, per quarter.">
+  <meta property="og:title" content="Quarterly figures (OG)">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="/pages/data-table.html">
+  <script type="application/ld+json">
+    {"@context": "https://schema.org", "@graph": [
+      {"@type": "Organization", "name": "Acme Ltd"},
+      {"@type": "Dataset", "name": "Quarterly sales", "license": "CC-BY"}
+    ]}
+  </script>
+  <script type="application/ld+json">{ this is not json </script>
+</head>
+<body>
+  <table role="presentation"><tr><td>
+    <h1>Quarterly figures</h1>
+    <table id="sales">
+      <caption>Sales by region</caption>
+      <thead><tr><th>Region</th><th>Q1</th><th>Q2</th></tr></thead>
+      <tbody>
+        <tr><td>North</td><td>10</td><td>12</td></tr>
+        <tr><td>South</td><td>7</td><td>9</td></tr>
+        <tr><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+  </td></tr></table>
+  <table id="people">
+    <tr><th>Name</th><th>Role</th></tr>
+    <tr><td>Ada</td><td>Engineer</td></tr>
+  </table>
+  <table id="one-column"><tr><td>Just</td></tr><tr><td>Layout</td></tr></table>
+  <h2>Facts</h2>
+  <dl>
+    <dt>Founded</dt><dd>1999</dd>
+    <div><dt>Offices</dt><dd>Lisbon</dd><dd>Porto</dd></div>
+  </dl>
+  <div itemscope itemtype="https://schema.org/Product">
+    <span itemprop="name">Widget</span>
+    <a itemprop="url" href="/widget">see it</a>
+    <div itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+      <meta itemprop="priceCurrency" content="EUR"><span itemprop="price">9.99</span>
+    </div>
+    <input itemprop="secret" value="typed">
+  </div>
+</body>
+</html>

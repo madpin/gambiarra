@@ -1,0 +1,454 @@
+import { expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { setGroups, sleep, test } from './fixtures'
+
+const go = (page: import('@playwright/test').Page, hash: string) => page.evaluate(h => (location.hash = h), hash)
+const stored = (page: import('@playwright/test').Page) => page.evaluate(async () => (await chrome.storage.sync.get('settings')).settings as Record<string, { enabled: boolean }> | undefined)
+
+test('the options page toggles a feature and edits groups', async ({ probe }) => {
+  await expect(probe.getByRole('heading', { name: 'Gambiarra' })).toBeVisible()
+
+  await go(probe, '#groups/behavior')
+  const toggle = probe.getByRole('switch', { name: 'Tab count' })
+  await expect(toggle).not.toBeChecked()
+  await toggle.check()
+  await expect.poll(async () => (await stored(probe))?.tabCount?.enabled).toBe(true)
+  // Its own settings unfold underneath once it is on
+  await expect(probe.getByRole('group', { name: 'Tab count style' })).toBeVisible()
+
+  await go(probe, '#groups')
+  // No groups yet: the Groups tab has no "0" badge; it appears with the first group
+  await expect(probe.locator('.tabs a').first()).toHaveText('Groups')
+  await probe.getByRole('button', { name: 'Add group' }).first().click()
+  await expect(probe.locator('.tabs a').first().locator('.badge')).toHaveText('1')
+  await probe.getByLabel('Group name').fill('Reading')
+  // Cards start folded, with the pattern count in the head
+  await expect(probe.getByLabel('Add pattern')).toHaveCount(0)
+  await probe.getByRole('button', { name: 'Unfold' }).click()
+  const add = probe.getByLabel('Add pattern')
+  await add.fill('news.ycombinator.com')
+  await add.press('Enter')
+  await add.fill('*.example.com, 192.168.*')
+  await add.press('Enter')
+  await expect
+    .poll(async () =>
+      probe.evaluate(async () => {
+        const all = await chrome.storage.sync.get(null)
+        const key = Object.keys(all).find(k => k.startsWith('g:'))
+        return key ? all[key] : undefined
+      }),
+    )
+    .toMatchObject({ title: 'Reading', matchers: ['news.ycombinator.com', '*.example.com', '192.168.*'] })
+
+  // The pills show the patterns, and a bad pattern is explained instead of saved
+  await expect(probe.getByText('*.example.com')).toBeVisible()
+  await add.fill('/(unclosed')
+  await expect(probe.getByText('Not a valid pattern')).toBeVisible()
+
+  await probe.getByPlaceholder('https://github.com/madpin/gambiarra').fill('https://news.ycombinator.com/item?id=1')
+  await expect(probe.locator('.tester-group')).toHaveText('Reading')
+})
+
+test('the home page is a portal to the apps, and every feature is a row in one standard kit', async ({ probe }) => {
+  for (const app of ['Tab groups', 'Page helpers', 'Bookmarks', 'Assistants', 'Import & export']) await expect(probe.locator('.app-card').filter({ hasText: app })).toBeVisible()
+
+  const pages: [string, string, string[]][] = [
+    ['#groups', 'Tab groups', ['Auto-group tabs']],
+    ['#groups/behavior', 'Tab groups', ['Groups before single tabs', 'Sort tabs in groups', 'Tab count', 'Collapse groups']],
+    ['#helpers', 'Page helpers', ['Auto-close pages', 'Share page shortcut', 'Compass gestures']],
+    ['#assistants', 'Assistants', ['Browser bridge']],
+  ]
+  for (const [hash, heading, switches] of pages) {
+    await go(probe, hash)
+    await expect(probe.getByRole('heading', { name: heading, level: 1 })).toBeVisible()
+    for (const name of switches) {
+      const sw = probe.getByRole('switch', { name })
+      await expect(sw).toBeVisible()
+      // Collapse and auto-group are the same kind of row: a switch, its name and its explanation, in a feature row
+      await expect(probe.locator('.feature').filter({ has: sw }).locator('.setting-title').first()).toHaveText(name)
+    }
+  }
+  // The old per-feature addresses still lead to the right page
+  await go(probe, '#collapse')
+  await expect(probe.getByRole('switch', { name: 'Collapse groups' })).toBeVisible()
+  await go(probe, '#assistants/activity')
+  await expect(probe.getByText('No assistant has done anything yet')).toBeVisible()
+})
+
+test('home lists every feature in expandable groups, each with its switch; folding is remembered', async ({ probe }) => {
+  const group = (name: string) => probe.locator('.section.foldable').filter({ has: probe.locator('.section-toggle', { hasText: name }) })
+  for (const [name, switches] of [['Tab groups', 8], ['Page helpers', 4], ['Bookmarks', 1], ['Assistants', 1]] as const) {
+    await expect(group(name)).toBeVisible()
+    await expect(group(name).getByRole('switch')).toHaveCount(switches)
+    await expect(group(name).locator('.section-toggle')).toHaveAttribute('aria-expanded', 'true')
+  }
+  // A switch on the home page is the real one
+  await probe.getByRole('switch', { name: 'Tab count' }).check()
+  await expect.poll(async () => (await stored(probe))?.tabCount?.enabled).toBe(true)
+  await expect(group('Tab groups')).toContainText('1 of 8 on')
+
+  // Fold a group: its rows are hidden, the state is kept after a reload
+  await group('Tab groups').locator('.section-toggle').click()
+  await expect(group('Tab groups').locator('.section-toggle')).toHaveAttribute('aria-expanded', 'false')
+  await expect(probe.getByRole('switch', { name: 'Tab count' })).toBeHidden()
+  await probe.reload()
+  await probe.getByRole('link', { name: 'Gambiarra home' }).waitFor()
+  await expect(group('Tab groups').locator('.section-toggle')).toHaveAttribute('aria-expanded', 'false')
+  await expect(group('Page helpers').locator('.section-toggle')).toHaveAttribute('aria-expanded', 'true')
+  await group('Tab groups').locator('.section-toggle').click()
+  await expect(probe.getByRole('switch', { name: 'Tab count' })).toBeVisible()
+
+  // The app pages fold their sections the same way
+  await go(probe, '#groups/behavior')
+  await probe.locator('.section-toggle', { hasText: 'Folding' }).click()
+  await expect(probe.getByRole('switch', { name: 'Collapse groups' })).toBeHidden()
+})
+
+test('collapse settings unfold under the same row pattern as every other feature', async ({ probe }) => {
+  await go(probe, '#groups/behavior')
+  const row = probe.locator('.feature').filter({ has: probe.getByRole('switch', { name: 'Collapse groups' }) })
+  await expect(row.locator('.feature-settings')).toHaveCount(0)
+  await probe.getByRole('switch', { name: 'Collapse groups' }).check()
+  await expect(row.locator('.feature-settings .setting')).toHaveCount(4)
+  await expect(row.getByRole('switch', { name: 'Collapse after a delay' })).toBeChecked()
+  await row.getByRole('switch', { name: 'Collapse after a delay' }).uncheck()
+  await expect.poll(async () => probe.evaluate(async () => ((await chrome.storage.sync.get('settings')).settings as any).collapse.afterDelay)).toBe(false)
+})
+
+test('the welcome tour teaches the tools and only turns on what you choose', async ({ probe }) => {
+  await go(probe, '#welcome')
+  await expect(probe.getByRole('heading', { name: 'Welcome to Gambiarra' })).toBeVisible()
+  await expect(probe.getByText('Everything is off until you switch it on')).toBeVisible()
+  expect(await stored(probe)).toBeUndefined()
+
+  await probe.getByRole('button', { name: 'Next' }).click()
+  await expect(probe.getByRole('heading', { name: 'Tab groups: sort tabs by site' })).toBeVisible()
+  await expect(probe.getByText('For example: Open github.com')).toBeVisible()
+  await expect(probe.getByRole('switch', { name: 'Auto-group tabs' })).not.toBeChecked() // nothing is on until you say so
+  await probe.getByRole('switch', { name: 'Auto-group tabs' }).check()
+  await expect.poll(async () => (await stored(probe))?.autoGroup?.enabled).toBe(true)
+
+  await probe.getByRole('button', { name: 'Next' }).click() // start with a few groups
+  await probe.getByRole('button', { name: 'Add group' }).first().click() // preset
+  await expect.poll(async () => probe.evaluate(async () => Object.keys(await chrome.storage.sync.get(null)).filter(k => k.startsWith('g:')).length)).toBe(1)
+
+  for (let i = 0; i < 5; i++) await probe.getByRole('button', { name: 'Next' }).click()
+  await expect(probe.getByRole('heading', { name: 'Assistants (optional)' })).toBeVisible()
+  await expect(probe.getByText('No password and no server')).toBeVisible()
+  await probe.getByRole('button', { name: 'Next' }).click()
+  await expect(probe.getByRole('heading', { name: 'You are all set' })).toBeVisible()
+  await probe.getByRole('button', { name: 'Finish' }).click()
+  await expect(probe.getByRole('heading', { name: 'Gambiarra', level: 1 })).toBeVisible()
+  expect(await probe.evaluate(async () => (await chrome.storage.local.get('welcomeSeen')).welcomeSeen)).toBe(true)
+})
+
+test('import: a groups file from Auto-Group Tabs is merged, or replaces, and can be dropped anywhere', async ({ probe }) => {
+  await setGroups(probe, [{ id: 'a', title: 'Work', color: 'blue', matchers: ['example.com'] }])
+  const file = JSON.stringify([
+    { id: 'x', title: 'Work', color: 'blue', matchers: ['github.com'], options: {} },
+    { id: 'y', title: 'News', color: 'red', matchers: ['news.ycombinator.com'], options: {} },
+  ])
+  await go(probe, '#import')
+  await expect(probe.getByRole('heading', { name: 'Import & export', level: 1 })).toBeVisible()
+  await expect(probe.getByText('Drop a Gambiarra or Auto-Group Tabs file here')).toBeVisible()
+  const titles = () => probe.evaluate(async () => { const all: Record<string, any> = await chrome.storage.sync.get(null); return Object.keys(all).filter(k => k.startsWith('g:')).map(k => all[k].title as string).sort() })
+
+  // Merge (default)
+  await probe.getByLabel('Configuration file').setInputFiles({ name: 'rules.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+  await expect(probe.getByRole('status')).toContainText('1 added, 1 merged')
+  await expect.poll(titles).toEqual(['News', 'Work'])
+
+  // A broken file is explained
+  await probe.getByLabel('Configuration file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('nope') })
+  await expect(probe.getByRole('status')).toContainText('not a JSON file')
+
+  // Dropped on another page: it still arrives
+  await go(probe, '#helpers')
+  await probe.evaluate(content => {
+    const dt = new DataTransfer()
+    dt.items.add(new File([content], 'dropped.json', { type: 'application/json' }))
+    document.querySelector('.shell')!.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }))
+  }, JSON.stringify([{ id: 'z', title: 'Dropped', color: 'green', matchers: ['dropped.test'], options: {} }]))
+  await expect(probe.getByRole('heading', { name: 'Import & export', level: 1 })).toBeVisible()
+  await expect(probe.getByRole('status')).toContainText('dropped.json')
+  await expect.poll(titles).toEqual(['Dropped', 'News', 'Work'])
+
+  // Replace
+  await probe.getByRole('button', { name: 'Replace' }).click()
+  await probe.getByLabel('Configuration file').setInputFiles({ name: 'rules.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+  await expect.poll(titles).toEqual(['News', 'Work'])
+})
+
+test('keyboard shortcuts show the real binding, the macOS way', async ({ probe }) => {
+  // Home tip: the open-settings command, as Chrome reports it (⌥⇧G here), with sign and name for every key
+  await expect(probe.getByRole('img', { name: 'Option Shift G' })).toBeVisible()
+  await expect(probe.locator('.tips kbd').first()).toContainText('⌥')
+  await expect(probe.locator('.tips kbd').first()).toContainText('Option')
+  await go(probe, '#helpers')
+  await expect(probe.getByRole('img', { name: 'Option Shift S' })).toBeVisible()
+  // The search shortcut on the groups page
+  await go(probe, '#groups')
+  await expect(probe.locator('.searchbox').getByRole('img', { name: 'Command K' })).toBeVisible()
+  await expect(probe.locator('.searchbox kbd').nth(1)).toContainText('K')
+})
+
+test('themes: choose one, it persists, System follows the computer, and it is applied before the page paints', async ({ probe }) => {
+  const attr = (name: string) => probe.evaluate(n => document.documentElement.dataset[n], name)
+  await probe.emulateMedia({ colorScheme: 'light' })
+  await go(probe, '#appearance')
+  await expect(probe.getByRole('heading', { name: 'Appearance', level: 1 })).toBeVisible()
+  await expect(probe.getByRole('radio', { name: /^System/ })).toHaveAttribute('aria-checked', 'true')
+
+  // System follows the computer, live
+  expect(await attr('theme')).toBe('light')
+  await probe.emulateMedia({ colorScheme: 'dark' })
+  await expect.poll(() => attr('theme')).toBe('dark')
+  await probe.emulateMedia({ colorScheme: 'light' })
+  await expect.poll(() => attr('theme')).toBe('light')
+
+  // A chosen theme wins over the computer, and sets color-scheme itself (selects and scrollbars follow the theme)
+  await probe.getByRole('radio', { name: /^Midnight/ }).click()
+  await expect.poll(() => attr('theme')).toBe('midnight')
+  expect(await probe.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark')
+  await probe.getByRole('radio', { name: /^Teal/ }).click()
+  await expect.poll(() => attr('accent')).toBe('teal')
+  expect(await probe.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())).toBe('#4fd1c5')
+  expect(await probe.evaluate(async () => (await chrome.storage.local.get('appearance')).appearance)).toMatchObject({ theme: 'midnight', accent: 'teal', notifications: { enabled: true } })
+
+  // Reload: still there, and set before the app rendered anything (no flash of the wrong theme)
+  await probe.addInitScript(() => {
+    new MutationObserver((_, o) => {
+      if (!document.documentElement.dataset.theme) return
+      ;(window as any).__first = { theme: document.documentElement.dataset.theme, appChildren: document.getElementById('app')?.children.length ?? 0 }
+      o.disconnect()
+    }).observe(document, { attributes: true, subtree: true })
+  })
+  await probe.reload()
+  await probe.getByRole('link', { name: 'Gambiarra home' }).waitFor()
+  expect(await probe.evaluate(() => (window as any).__first)).toEqual({ theme: 'midnight', appChildren: 0 })
+})
+
+test('notifications: place, style and length are chosen on the Appearance page, each choice shows a sample, and off hides the rest', async ({ probe }) => {
+  const stored = () => probe.evaluate(async () => ((await chrome.storage.local.get('appearance')).appearance as { notifications?: unknown } | undefined)?.notifications)
+  const sample = () => probe.evaluate(() => document.querySelector('[data-gambiarra-toast]')?.getAttribute('data-gambiarra-toast') ?? null)
+  await go(probe, '#appearance')
+  await expect(probe.getByRole('heading', { name: 'Notifications' })).toBeVisible()
+  await expect(probe.getByRole('radio', { name: 'Bottom center' })).toHaveAttribute('aria-checked', 'true')
+
+  await probe.getByRole('radio', { name: 'Top right' }).click()
+  await expect(probe.getByRole('radio', { name: 'Top right' })).toHaveAttribute('aria-checked', 'true')
+  await expect.poll(sample).toBe('ok')
+  await probe.getByRole('group', { name: 'Notification style' }).getByRole('button', { name: 'Accent' }).click()
+  await probe.getByRole('group', { name: 'How long notifications stay' }).getByRole('button', { name: '4 s' }).click()
+  await expect.poll(stored).toEqual({ enabled: true, position: 'top-right', style: 'accent', seconds: 4 })
+
+  await probe.getByRole('switch', { name: 'Show notifications' }).click()
+  await expect.poll(stored).toMatchObject({ enabled: false, position: 'top-right' })
+  await expect(probe.getByRole('radio', { name: 'Top right' })).toHaveCount(0)
+})
+
+/** The popup is opened as a tab here, so tell it which tab it is about (what the toolbar button knows by itself) */
+async function openPopup(probe: import('@playwright/test').Page, port: number, path = 'some') {
+  const site = await probe.context().newPage()
+  await site.goto(`http://127.0.0.1:${port}/${path}`)
+  const id = await probe.evaluate(async p => (await chrome.tabs.query({})).find(t => t.url?.endsWith(`/${p}`))!.id, path)
+  const popup = await probe.context().newPage()
+  await popup.setViewportSize({ width: 400, height: 600 })
+  await popup.goto(probe.url().replace(/options\.html.*/, `popup.html?tab=${id}`))
+  return popup
+}
+
+const version = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).version as string
+
+test("what's new: the changelog is readable in the extension, with the installed version, and an update is announced once", async ({ probe }) => {
+  // The version is in the top bar, taken from the manifest (which takes it from package.json)
+  await expect(probe.getByRole('link', { name: new RegExp(`^v${version.replaceAll('.', '\\.')}`) })).toBeVisible()
+  // A fresh install has nothing to catch up on: no banner, and the version is remembered
+  await expect(probe.locator('.update-banner')).toHaveCount(0)
+  await expect.poll(() => probe.evaluate(async () => (await chrome.storage.local.get('lastSeenVersion')).lastSeenVersion)).toBe(version)
+
+  await go(probe, '#changelog')
+  await expect(probe.getByRole('heading', { name: "What's new", level: 1 })).toBeVisible()
+  const latest = probe.locator('.section.foldable').filter({ has: probe.locator('.section-toggle', { hasText: `Version ${version}` }) })
+  await expect(latest).toContainText('installed')
+  await expect(latest.locator('.section-toggle')).toHaveAttribute('aria-expanded', 'true')
+  // Rendered, not raw markdown: take the 0.2.0 entry, which has bold text and code in it
+  const bigRelease = probe.locator('.section.foldable').filter({ has: probe.locator('.section-toggle', { hasText: 'Version 0.2.0' }) })
+  if ((await bigRelease.locator('.section-toggle').getAttribute('aria-expanded')) !== 'true') await bigRelease.locator('.section-toggle').click()
+  await expect(bigRelease.locator('strong').first()).toBeVisible()
+  await expect(bigRelease.locator('code').first()).toBeVisible()
+  expect(await bigRelease.innerText()).not.toMatch(/\*\*|`/)
+  // Older versions are folded away but there
+  await expect(probe.locator('.section-toggle', { hasText: 'Version 0.1.0' })).toHaveAttribute('aria-expanded', 'false')
+  // The upcoming (unreleased) block is not shown
+  await expect(probe.getByText('Unreleased')).toHaveCount(0)
+
+  // After an update: a notice on the home page, once
+  await go(probe, '#home') // (being on the What's new page counts as having seen it)
+  await probe.evaluate(async () => chrome.storage.local.set({ lastSeenVersion: '0.0.1' }))
+  await probe.reload()
+  await probe.getByRole('link', { name: 'Gambiarra home' }).waitFor()
+  await expect(probe.locator('.update-banner')).toContainText(`Updated to version ${version}`)
+  await probe.locator('.update-banner').getByRole('link', { name: "What's new" }).click()
+  await expect(probe.getByRole('heading', { name: "What's new", level: 1 })).toBeVisible()
+  await expect.poll(() => probe.evaluate(async () => (await chrome.storage.local.get('lastSeenVersion')).lastSeenVersion)).toBe(version)
+  await go(probe, '#home')
+  await expect(probe.locator('.update-banner')).toHaveCount(0)
+})
+
+test('the skill text is in the extension, exactly as the file assistants read', async ({ probe }) => {
+  const file = readFileSync(join(process.cwd(), 'skills/gambiarra-browser/SKILL.md'), 'utf8')
+  await go(probe, '#assistants/skill')
+  await expect(probe.getByRole('link', { name: 'Skill' })).toHaveAttribute('aria-current', 'page')
+  await expect(probe.getByText('make skills').first()).toBeVisible()
+
+  // Formatted: headings, the exit-code table and the commands are real elements, not raw markdown
+  await expect(probe.getByRole('heading', { name: 'Gambiarra browser bridge' })).toBeVisible()
+  await expect(probe.getByRole('columnheader', { name: 'exit code' })).toBeVisible()
+  await expect(probe.locator('.doc pre', { hasText: 'gambiarra status' }).first()).toBeVisible()
+  expect(await probe.locator('.doc').innerText()).not.toMatch(/\*\*|^```/m)
+
+  // Raw: the very text of the file, front matter included
+  await probe.getByRole('button', { name: 'Raw text' }).click()
+  await expect(probe.getByLabel('Raw skill text')).toHaveText(file.trim())
+  await expect(probe.getByLabel('Raw skill text')).toContainText('name: gambiarra-browser')
+
+  // The reference files the skill links to are there too: a link in the text opens one, and it links back
+  await probe.getByRole('button', { name: 'Formatted' }).click()
+  await probe.locator('.doc').getByRole('link', { name: 'Commands, calls and capabilities' }).click()
+  await expect(probe.getByRole('heading', { name: 'Commands, calls and capabilities' })).toBeVisible()
+  await expect(probe.getByRole('group', { name: 'Document' }).getByRole('button', { name: 'Commands' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(probe).toHaveURL(/#assistants\/skill$/)
+  await probe.getByRole('button', { name: 'Raw text' }).click()
+  const commands = readFileSync(join(process.cwd(), 'skills/gambiarra-browser/reference/commands.md'), 'utf8')
+  await expect(probe.getByLabel('Raw text of reference/commands.md')).toHaveText(commands.trim())
+  await probe.getByRole('button', { name: 'Formatted' }).click()
+  await probe.locator('.doc').getByRole('link', { name: 'the skill' }).click()
+  await expect(probe.getByRole('heading', { name: 'Gambiarra browser bridge' })).toBeVisible()
+  await probe.getByRole('group', { name: 'Document' }).getByRole('button', { name: 'Page APIs' }).click()
+  await expect(probe.getByRole('heading', { name: /A page as an API/ })).toBeVisible()
+})
+
+test('the popup is never a dead end: switch auto-group on right there, then add the page to a group, and undo', async ({ probe, port }) => {
+  await setGroups(probe, [{ id: 'a', title: 'Work', color: 'blue', matchers: ['github.com'] }])
+  const popup = await openPopup(probe, port)
+  await expect(popup.getByRole('button', { name: 'Settings' })).toBeVisible()
+  await expect(popup.getByRole('link', { name: `v${version}` })).toBeVisible()
+  // The site: its title and host, and that it is in no group yet
+  await expect(popup.locator('.site-title')).toHaveText('Page /some')
+  await expect(popup.locator('.site')).toContainText('127.0.0.1')
+  await expect(popup.locator('.site')).toContainText('No group')
+
+  // Auto-group is off on a fresh install: the switch is in the popup
+  await expect(popup.getByText('Off until you switch it on')).toBeVisible()
+  await popup.getByRole('switch', { name: 'Auto-group tabs' }).click() // the popup moves on to the add flow once it is on
+  await expect.poll(async () => (await stored(probe))?.autoGroup?.enabled).toBe(true)
+
+  // Add this site to Work, with the real Return key shown on the button
+  await expect(popup.getByRole('radiogroup', { name: 'Which pages' })).toBeVisible()
+  await popup.getByRole('button', { name: 'Work' }).click()
+  await expect(popup.getByRole('button', { name: /Add to group/ }).getByRole('img', { name: 'Return' })).toBeVisible()
+  await popup.getByRole('button', { name: /Add to group/ }).click()
+  await expect(popup.getByRole('status')).toContainText('Added')
+  const matchers = () => probe.evaluate(async () => ((await chrome.storage.sync.get('g:a')) as any)['g:a'].matchers as string[])
+  await expect.poll(async () => (await matchers()).length).toBe(2)
+
+  // Undo puts it back
+  await popup.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(matchers).toEqual(['github.com'])
+})
+
+test('the popup creates a new group with a color, inline', async ({ probe, port }) => {
+  await probe.evaluate(async () => chrome.storage.sync.set({ settings: { autoGroup: { enabled: true } } }))
+  const popup = await openPopup(probe, port)
+  await popup.getByRole('button', { name: 'New group' }).click()
+  await popup.getByLabel('Group name').fill('Local things')
+  await popup.getByRole('button', { name: 'green' }).click()
+  await popup.getByRole('button', { name: /Create “Local things” and add/ }).click()
+  await expect(popup.getByRole('status')).toContainText('Added')
+  const group = () => probe.evaluate(async () => { const all: Record<string, any> = await chrome.storage.sync.get(null); const k = Object.keys(all).find(x => x.startsWith('g:')); return k ? all[k] : undefined })
+  await expect.poll(group).toMatchObject({ title: 'Local things', color: 'green' })
+})
+
+test('the popup shows the bridge when it is on, and what assistants did', async ({ probe, port }) => {
+  await probe.evaluate(async () => {
+    await chrome.storage.sync.set({ settings: { autoGroup: { enabled: true }, bridge: { enabled: true } } })
+    await chrome.storage.local.set({ bridgeLog: [{ time: Date.now(), client: 'claude', path: 'ext.content', args: '[null]', confirm: false, outcome: 'ok', ms: 5, target: 'https://example.com/post' }] })
+  })
+  const popup = await openPopup(probe, port)
+  await expect(popup.getByRole('button', { name: /Assistants:/ })).toBeVisible()
+  await expect(popup.getByLabel('Recent assistant actions')).toContainText('example.com/post')
+  await expect(popup.getByRole('button', { name: 'Regroup all tabs' })).toBeVisible()
+})
+
+test('the popup follows the theme', async ({ probe, port }) => {
+  await probe.evaluate(async () => chrome.storage.local.set({ appearance: { theme: 'graphite', accent: 'rose' } }))
+  const popup = await openPopup(probe, port)
+  await expect.poll(() => popup.evaluate(() => document.documentElement.dataset.theme)).toBe('graphite')
+  expect(await popup.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())).toBe('#ff93b4')
+})
+
+test('tidy up and sessions: switches, a saved session in the list, and Unused tabs brings Sessions along', async ({ probe, port, context }) => {
+  await go(probe, '#groups/tidy')
+  await probe.getByRole('switch', { name: 'Unused tabs' }).check()
+  await expect.poll(async () => { const s = await stored(probe); return [s?.staleTabs?.enabled, s?.sessions?.enabled] }).toEqual([true, true])
+  await expect(probe.getByLabel('Days unused')).toBeVisible()
+  await probe.getByRole('switch', { name: 'Duplicate tabs' }).check()
+  await expect(probe.getByText('No duplicate tabs.')).toBeVisible()
+
+  await (await context.newPage()).goto(`http://127.0.0.1:${port}/to-save`)
+  await go(probe, '#groups/sessions')
+  await expect(probe.getByText('No sessions yet.')).toBeVisible()
+  await probe.getByLabel('Session name').fill('From settings')
+  await probe.getByRole('button', { name: 'Save this window' }).click()
+  await expect(probe.locator('.session').filter({ hasText: 'From settings' })).toContainText('1 tab')
+  await probe.getByRole('button', { name: 'Show tabs' }).click()
+  await expect(probe.locator('.session-tabs')).toContainText('/to-save')
+  await probe.getByRole('button', { name: 'Delete', exact: true }).click()
+  await probe.getByRole('button', { name: 'Really delete' }).click()
+  await expect(probe.getByText('No sessions yet.')).toBeVisible()
+})
+
+test('the popup offers what is switched on: copy a link, duplicates, sessions', async ({ probe, port }) => {
+  await probe.evaluate(async () => chrome.storage.sync.set({ settings: { share: { enabled: true }, duplicates: { enabled: true }, sessions: { enabled: true } } }))
+  const popup = await openPopup(probe, port)
+  await expect(popup.getByRole('button', { name: 'Markdown link' })).toBeVisible()
+  await expect(popup.getByRole('button', { name: 'Title and link' })).toBeVisible()
+  await expect(popup.getByText('No duplicate tabs.')).toBeVisible()
+  await popup.getByLabel('Session name').fill('Popup save')
+  await popup.getByRole('button', { name: 'Save this window' }).click()
+  await expect(popup.getByRole('status')).toContainText('Saved 1 tab as “Popup save”')
+  // Not switched on: not there
+  await probe.evaluate(async () => chrome.storage.sync.set({ settings: { share: { enabled: false } } }))
+  await popup.reload()
+  await expect(popup.getByText('No duplicate tabs.')).toHaveCount(0)
+  await expect(popup.getByRole('button', { name: 'Markdown link' })).toHaveCount(0)
+})
+
+test('recipes are written in the settings, checked before they are saved, and kept with the bridge setup', async ({ probe }) => {
+  await probe.evaluate(async () => chrome.storage.local.set({ bridge: { setUp: true, capabilities: ['tabs'] } }))
+  await go(probe, '#assistants')
+  await expect(probe.getByText('Tick “Run your recipes” above')).toBeVisible()
+  await probe.getByRole('button', { name: 'Write a recipe' }).click()
+  await probe.getByRole('button', { name: 'Save recipes' }).click()
+  await expect(probe.getByRole('alert')).toContainText('needs a name')
+
+  await probe.getByLabel('Recipe name').fill('Weekly tidy')
+  await probe.getByLabel('Step', { exact: true }).selectOption({ label: 'Save and close every tab of a site' })
+  await probe.getByRole('button', { name: 'Save recipes' }).click()
+  await expect(probe.getByRole('alert')).toContainText('write the site to close')
+  await probe.getByLabel('Site to close').fill('https://News.Example.com/front')
+  await probe.getByRole('button', { name: 'Add a step' }).click()
+  await probe.getByRole('button', { name: 'Save recipes' }).click()
+  await expect(probe.getByText('Saved.')).toBeVisible()
+
+  const bridge = await probe.evaluate(async () => (await chrome.storage.local.get('bridge')).bridge)
+  expect(bridge).toMatchObject({ setUp: true, capabilities: ['tabs'], recipes: [{ name: 'Weekly tidy', ask: true, steps: [{ kind: 'closeSite', host: 'news.example.com' }, { kind: 'closeDuplicates' }] }] })
+
+  // Ticking a capability afterwards keeps the recipes
+  await probe.getByRole('checkbox', { name: /Run your recipes/ }).check()
+  const bridgeConfig = () => probe.evaluate(async () => (await chrome.storage.local.get('bridge')).bridge as { capabilities: string[]; recipes: unknown[] })
+  await expect.poll(async () => (await bridgeConfig()).capabilities).toContain('recipes')
+  expect((await bridgeConfig()).recipes).toHaveLength(1)
+})

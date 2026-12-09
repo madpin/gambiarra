@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Feed</title></head>
+<body>
+  <h1>Feed</h1>
+  <ul id="items"></ul>
+  <script>
+    // Loads its data from its own JSON API, as single-page apps do
+    fetch('/api/items.json?page=1&access_token=s3cr3t').then(r => r.json()).then(d => {
+      for (const i of d.items) document.getElementById('items').insertAdjacentHTML('beforeend', '<li>' + i.name + '</li>')
+    })
+    fetch('/api/items.json?page=2&access_token=s3cr3t')
+  </script>
+</body>
+</html>

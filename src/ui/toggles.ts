@@ -1,0 +1,57 @@
+import type { FeatureId, FeatureSettings } from '../core/settings'
+import { loadSettings, saveSettings } from '../core/store'
+import { loadBridgeConfig } from '../features/bridge/store'
+import { permissionsFor } from '../lib/bridge'
+import { useBridgeToggle } from './Bridge'
+import type { Update } from './hooks'
+
+export type Toggle = (id: FeatureId) => (on: boolean, input: HTMLInputElement) => void | Promise<void>
+
+async function bridgeNeedsAllSites() {
+  return permissionsFor((await loadBridgeConfig()).capabilities).origins.includes('<all_urls>')
+}
+
+async function bridgeNeedsBookmarks() {
+  return permissionsFor((await loadBridgeConfig()).capabilities).permissions.includes('bookmarks')
+}
+
+/** The on/off handlers: a few features need a permission or a wizard before they can be switched on */
+export function useToggles(_settings: FeatureSettings, update: Update): Toggle {
+  const bridge = useBridgeToggle(update)
+  return id => async (enabled, input) => {
+    if (id === 'bridge') return bridge(enabled, input)
+    // Copying without a click in the page needs this permission, asked for only when the feature is wanted
+    if (id === 'share' && enabled && !(await chrome.permissions.request({ permissions: ['clipboardWrite'] }))) {
+      input.checked = false
+      return
+    }
+    // The compass is a content script on every page, so it needs access to all sites
+    if (id === 'gestures') {
+      if (enabled && !(await chrome.permissions.request({ origins: ['<all_urls>'] }))) {
+        input.checked = false
+        return
+      }
+      await update(id, { enabled } as never)
+      // Give the access back when nothing else (the bridge's page reading or cookies) needs it
+      if (!enabled && !(await bridgeNeedsAllSites())) await chrome.permissions.remove({ origins: ['<all_urls>'] }).catch(() => {})
+      return
+    }
+    // The organizer reads and changes bookmarks: asked for when it is switched on, given back when it is off
+    if (id === 'bookmarks') {
+      if (enabled && !(await chrome.permissions.request({ permissions: ['bookmarks'] }))) {
+        input.checked = false
+        return
+      }
+      await update(id, { enabled } as never)
+      if (!enabled && !(await bridgeNeedsBookmarks())) await chrome.permissions.remove({ permissions: ['bookmarks'] }).catch(() => {})
+      return
+    }
+    // Unused tabs are saved to a session before they close, and Sessions is where they are opened again: switch both on
+    if (id === 'staleTabs' && enabled) {
+      const current = await loadSettings()
+      await saveSettings({ ...current, sessions: { enabled: true }, staleTabs: { ...current.staleTabs, enabled: true } })
+      return
+    }
+    void update(id, { enabled } as never)
+  }
+}

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Every commit that changes the extension bumps the version (see scripts/version-rule.mjs). Enabled by: make hooks
+exec node scripts/check-version.mjs

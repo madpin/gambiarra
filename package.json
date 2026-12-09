@@ -1,0 +1,31 @@
+{
+  "name": "gambiarra",
+  "version": "0.8.0",
+  "private": true,
+  "type": "module",
+  "description": "A tiny, pay-for-what-you-use browser extension for personal productivity.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:chromium": "node scripts/build.mjs chromium",
+    "build:gecko": "node scripts/build.mjs gecko",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node scripts/build.mjs chromium --test && playwright test",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "@playwright/test": "^1.55.0",
+    "@preact/preset-vite": "^2.10.0",
+    "@types/chrome": "^0.1.0",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.25.0",
+    "jsdom": "^31.0.1",
+    "preact": "^10.27.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0"
+  }
+}
