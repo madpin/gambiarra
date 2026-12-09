@@ -13,6 +13,8 @@ There is a test for it.
 
 Built for Chromium browsers (Chrome, Edge, Brave, Arc). A Firefox build is produced but not tested yet.
 
+<p align="center"><img src="docs/screenshots/home.jpg" alt="The Gambiarra home page: five apps, every feature off until you switch it on"></p>
+
 ---
 
 ## Contents
@@ -33,6 +35,14 @@ Built for Chromium browsers (Chrome, Edge, Brave, Arc). A Firefox build is produ
 
 ## Tab groups
 
+<table>
+<tr>
+<td><img src="docs/screenshots/groups.jpg" alt="The tab group manager: colored cards, patterns, and live counts of the open tabs each group matches"></td>
+<td><img src="docs/screenshots/groups-dark.jpg" alt="The same page in the Dark theme with the Teal accent"></td>
+</tr>
+<tr><td align="center"><sub>Your groups, with live counts of the tabs they match</sub></td><td align="center"><sub>Six themes and eight accents; here Dark with Teal</sub></td></tr>
+</table>
+
 | Feature | What it does |
 | --- | --- |
 | **Auto-group tabs** | Tabs go into colored tab groups by address. Open `github.com` and it lands in your blue “Work” group, in the right window. Patterns can be wildcards (`*.google.com/docs/*`) or regular expressions. Each group can be strict, merge across windows, or live in a window of its own. Groups have a priority order, and renaming a group in the browser updates its configuration. |
@@ -47,6 +57,8 @@ a URL tester, presets, suggestions from the tabs you have open, and drag and dro
 group files, and files exported by the original [Auto-Group Tabs](https://github.com/madpin/auto-group-tabs) import
 unchanged. A guided hand-over finds that extension, imports its groups and can switch it off.
 
+<p align="center"><img src="docs/screenshots/behavior.jpg" alt="Behavior settings: groups before single tabs, sorting, tab count style, collapsing" width="760"></p>
+
 ## Tidying up
 
 | Feature | What it does |
@@ -55,6 +67,8 @@ unchanged. A guided hand-over finds that extension, imports its groups and can s
 | **Unused tabs** | Tabs you have not looked at for a while (14 days by default) go into a session named like “Unused tabs, 4 Dec”, then close. Do it by hand, or let it run daily. Grouped tabs can be skipped. Nothing is lost: open the session again if you miss one. |
 
 Anything Gambiarra closes in bulk is saved to a session first.
+
+<p align="center"><img src="docs/screenshots/tidy.jpg" alt="Tidy up: close duplicate tabs, put unused tabs away into a session" width="760"></p>
 
 ## Page helpers
 
@@ -66,6 +80,8 @@ Anything Gambiarra closes in bulk is saved to a session first.
 | **Auto-close pages** | Closes pages that did their job, like the “Launching Zoom…” tab ten seconds after it opened the app. You add your own sites and paths. |
 
 <kbd>⌥ Option</kbd> <kbd>⇧ Shift</kbd> <kbd>G</kbd> opens the settings from anywhere. Change the keys at `chrome://extensions/shortcuts`.
+
+<p align="center"><img src="docs/screenshots/helpers.jpg" alt="Page helpers: auto-close rules such as the Zoom launcher, and tab rules" width="760"></p>
 
 ## Bookmarks organizer
 
@@ -83,11 +99,15 @@ or a ✕ when something did not work.
 - **Style**: like Gambiarra's theme and accent, dark, light, or filled with your accent color.
 - **How long**: 1.5 to 6 seconds, or off. When notifications are off, a ✓ or ✗ on the toolbar button is all you get.
 
+<p align="center"><img src="docs/screenshots/notifications.jpg" alt="Notification settings: position picker, style and duration, with the “Link copied” pill showing at the bottom" width="760"></p>
+
 The settings and the popup have **six themes** (System, Light, Paper, Dark, Graphite, Midnight) and **eight accent colors**.
 A test checks readable contrast (WCAG AA) for every theme, accent and notification style. Shortcuts are always shown with
 their key signs (⌥ ⇧ ⌘), as they are really set.
 
 ## The popup
+
+<img align="right" src="docs/screenshots/popup.jpg" alt="The popup: add the site to a group, copy a link, close duplicates, save the window" width="300">
 
 Click the toolbar button to:
 
@@ -100,6 +120,8 @@ Click the toolbar button to:
 The settings are a small portal with a welcome tour. There are five apps: *Tab groups*, *Page helpers*, *Bookmarks*,
 *Assistants*, and *Import & export*, which also backs up and restores everything. A *What's new* page shows the changelog.
 
+<br clear="right">
+
 ---
 
 ## Browser bridge for code assistants
@@ -107,6 +129,8 @@ The settings are a small portal with a welcome tour. There are five apps: *Tab g
 Lets **Claude Code, Codex** and similar tools on your computer work with the browser you actually use, with your logins. They
 can find and organize tabs, read a page without its ads, look at its images, search bookmarks and history, and, if you allow
 it, drive pages. Ask “summarize the article in my active tab” or “close every tab about the conference, but ask me first”.
+
+<p align="center"><img src="docs/screenshots/assistants.jpg" alt="The Assistants page: the skill your assistants are taught, readable in the extension" width="760"></p>
 
 ### Safe by design
 
@@ -180,6 +204,8 @@ Then go to `chrome://extensions`, turn on **Developer mode**, click **Load unpac
 `~/.local/share/gambiarra/chromium` (`make where` prints the path). A welcome tour opens. To update later, pull and run
 `make update`; it rebuilds and reloads the extension when the bridge is connected.
 
+<p align="center"><img src="docs/screenshots/welcome.jpg" alt="The welcome tour that opens the first time" width="640"></p>
+
 Just want the extension, without the bridge? Download `gambiarra-chromium.zip` from the
 [latest release](https://github.com/madpin/gambiarra/releases/latest), unzip it, and load the folder the same way.
 
@@ -204,6 +230,7 @@ make e2e          # the extension in a real Chromium via Playwright (npx playwri
 make watch        # rebuild on change
 make dev-browser  # a separate Chromium profile with the dev build loaded, reloaded on rebuild
 make bridge-log   # follow what assistants do
+node docs/screenshots/shoot.mjs   # retake the README screenshots (after a build)
 ```
 
 TypeScript, Preact for the UI, esbuild and Vite to build, Vitest and Playwright to test. The runtime that makes disabled
