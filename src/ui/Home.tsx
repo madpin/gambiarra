@@ -1,16 +1,19 @@
 import type { FeatureSettings } from '../core/settings'
-import { apps, features } from './features'
+import { apps, extension, features } from './features'
 import { Icon } from './icons'
 import { Shortcut } from './Keys'
 import { FeatureRow, Section } from './kit'
 import type { Toggle } from './toggles'
+import { UpdateBanner } from './updates'
+import type { UpdateState } from '../lib/updates'
 
 /** The portal: what Gambiarra offers, and every feature in expandable groups with its own switch */
-export function Home({ settings, toured, toggle, whatsNew }: { settings: FeatureSettings; toured: boolean; toggle: Toggle; whatsNew: boolean }) {
+export function Home({ settings, toured, toggle, whatsNew, update }: { settings: FeatureSettings; toured: boolean; toggle: Toggle; whatsNew: boolean; update?: UpdateState['latest'] }) {
   const version = chrome.runtime.getManifest().version
   const on = features.filter(f => settings[f.id].enabled).length
   return (
     <>
+      {update && <UpdateBanner update={update} />}
       {whatsNew && (
         <div class="update-banner" role="status">
           <Icon name="history" size={20} />
@@ -41,7 +44,7 @@ export function Home({ settings, toured, toggle, whatsNew }: { settings: Feature
       </div>
 
       <h2 class="home-h">All features</h2>
-      {apps.filter(app => features.some(f => f.app === app.id)).map(app => {
+      {[...apps, extension].filter(app => features.some(f => f.app === app.id)).map(app => {
         const mine = features.filter(f => f.app === app.id)
         return (
           <Section key={app.id} id={`home-${app.id}`} title={app.title} description={`${mine.filter(f => settings[f.id].enabled).length} of ${mine.length} on`}>

@@ -480,6 +480,22 @@ The pill is appended to `<html>`, not `<body>`: a body with a transform or filte
   `flash` marks the toolbar button with ✓ or ✗ for a moment, as before.
 - **Costs nothing.** No listener of its own: one injection per message, from handlers that already exist.
 
+## Updates
+
+An extension loaded unpacked cannot update itself (only store installs are updated by the browser), so `updateCheck` only
+tells: off by default, a daily alarm (created only while on) fetches GitHub's `releases/latest`, and `lib/updates.ts`
+(unit tested) compares the tag with the manifest version and decides whether to notify (once per version, never for a
+pre-release, never on a failed check). The result is kept in `storage.local` under `updateCheck` and read by the settings
+and the popup (Download pill, Home banner); switching off clears the alarm and the stored result.
+
+- **No host permission**: GitHub's API answers any origin (CORS), so the worker's `fetch` needs none.
+- **Notifications are optional**, requested on the switch and given back when off unless the bridge's capability needs
+  them. `chrome.notifications` only exists once granted, so its click listener is registered at worker start only when it
+  exists; the worker running at the moment of granting does not have it (the next check is a day away, by which time a
+  new worker has started).
+- Links from the answer are kept only when they point at GitHub, since they are opened in a tab on a click.
+- Test builds read the endpoint from `storage.local.testReleaseApi`, so e2e tests answer with a local server.
+
 ## Keys
 
 Shortcuts are shown the macOS way, always (`src/lib/keys.ts`): each key as a cap with its sign and name, in Apple's order. Chrome describes a

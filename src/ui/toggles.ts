@@ -11,6 +11,10 @@ async function bridgeNeedsAllSites() {
   return permissionsFor((await loadBridgeConfig()).capabilities).origins.includes('<all_urls>')
 }
 
+async function bridgeNeedsNotifications() {
+  return permissionsFor((await loadBridgeConfig()).capabilities).permissions.includes('notifications')
+}
+
 async function bridgeNeedsBookmarks() {
   return permissionsFor((await loadBridgeConfig()).capabilities).permissions.includes('bookmarks')
 }
@@ -44,6 +48,16 @@ export function useToggles(_settings: FeatureSettings, update: Update): Toggle {
       }
       await update(id, { enabled } as never)
       if (!enabled && !(await bridgeNeedsBookmarks())) await chrome.permissions.remove({ permissions: ['bookmarks'] }).catch(() => {})
+      return
+    }
+    // The update check says so with a notification: asked for when it is switched on, given back when it is off
+    if (id === 'updateCheck') {
+      if (enabled && !(await chrome.permissions.request({ permissions: ['notifications'] }))) {
+        input.checked = false
+        return
+      }
+      await update(id, { enabled } as never)
+      if (!enabled && !(await bridgeNeedsNotifications())) await chrome.permissions.remove({ permissions: ['notifications'] }).catch(() => {})
       return
     }
     // Unused tabs are saved to a session before they close, and Sessions is where they are opened again: switch both on

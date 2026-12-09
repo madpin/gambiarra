@@ -58,6 +58,13 @@ export const test = base.extend<Fixtures>({
           response.setHeader('content-type', 'application/json; charset=utf-8')
           return response.end(JSON.stringify({ items: [{ id: 1, name: 'First item' }, { id: 2, name: 'Second item' }], total: 2, page: new URL(request.url!, 'http://x').searchParams.get('page') }))
         }
+        // /release/v9.9.9.json: GitHub's "latest release" answer, for the update check
+        const release = /^\/release\/(v[\d.]+)\.json/.exec(request.url ?? '')
+        if (release) {
+          const tag = release[1]
+          response.setHeader('content-type', 'application/json; charset=utf-8')
+          return response.end(JSON.stringify({ tag_name: tag, draft: false, prerelease: false, html_url: `https://github.com/madpin/gambiarra/releases/tag/${tag}`, assets: [{ name: 'gambiarra-chromium.zip', browser_download_url: `https://github.com/madpin/gambiarra/releases/download/${tag}/gambiarra-chromium.zip` }] }))
+        }
         // /redirect-away: sends the browser to another origin (localhost instead of 127.0.0.1)
         if (request.url === '/redirect-away') {
           response.statusCode = 302

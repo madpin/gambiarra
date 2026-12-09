@@ -56,7 +56,8 @@ A welcome tour opens and walks through each tool, with a switch for everything.
 <p align="center"><img src="docs/screenshots/welcome.jpg" alt="The welcome tour that opens the first time" width="640"></p>
 
 **To update**, download the new zip, replace the folder's contents, and press the reload arrow on Gambiarra's card in
-`chrome://extensions`. Your settings stay: the extension ID is fixed.
+`chrome://extensions`. Your settings stay: the extension ID is fixed. To hear about new versions, switch on **Tell me about
+new versions** on the *What's new* page: once a day it checks GitHub, and a notification tells you when there is a newer one.
 
 Everything works from the download except the **browser bridge** for code assistants, which needs a small helper on your
 computer. See [the bridge setup](#set-up-the-browser-bridge) under Develop.
@@ -145,7 +146,7 @@ Click the toolbar button to:
 - **Copy a link** to the page in any format.
 - **Close duplicates**, **put unused tabs away**, **save the window** as a session, or **reopen a saved one**.
 - **Send the page to your assistants**, with the text you selected and a note.
-- See what assistants did recently.
+- See what assistants did recently, and whether a new version is out.
 
 The settings are a small portal with a welcome tour. There are five apps: *Tab groups*, *Page helpers*, *Bookmarks*,
 *Assistants*, and *Import & export*, which also backs up and restores everything. A *What's new* page shows the changelog.
@@ -219,11 +220,12 @@ sign-in wall, a page that tries to give orders, …).
 
 ## Privacy and permissions
 
-- Nothing leaves your computer. There is no server, no analytics, and no account.
+- Nothing leaves your computer. There is no server, no analytics, and no account. The one exception is optional and off by
+  default: *Tell me about new versions* asks GitHub once a day for the latest release, the same request as opening the releases page.
 - Feature settings and groups sync with your browser profile. Sessions, the bridge configuration and the appearance stay on
   each computer.
 - Permissions that only some features need are asked for when you switch those features on: clipboard for the share
-  shortcut, all sites for gestures, bookmarks for the organizer.
+  shortcut, all sites for gestures, bookmarks for the organizer, notifications for the update check.
 - The extension ID is fixed, so the bridge helper only ever answers this extension.
 
 ## Develop
@@ -256,6 +258,7 @@ make e2e          # the extension in a real Chromium via Playwright (npx playwri
 make watch        # rebuild on change
 make dev-browser  # a separate Chromium profile with the dev build loaded, reloaded on rebuild
 make bridge-log   # follow what assistants do
+make deploy       # publish the version as a GitHub release, then update your browser (DRY=1: check only)
 node docs/screenshots/shoot.mjs   # retake the README screenshots (after a build)
 ```
 

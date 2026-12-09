@@ -38,7 +38,7 @@ note = @printf '  $(D)%s$(N)\n' '$(1)'
 .DEFAULT_GOAL := help
 .PHONY: help status doctor where setup update install-user install-cli uninstall-cli skills skills-copy skills-remove \
         hooks install-host uninstall-host bridge-status bridge-log reload \
-        install build build-full typecheck test e2e e2e-full check watch dev-browser zip clean distclean
+        install build build-full typecheck test e2e e2e-full check watch dev-browser zip deploy clean distclean
 
 ##@ Start here
 
@@ -170,6 +170,11 @@ watch: ## Rebuild dist/chromium when the sources change
 
 dev-browser: build ## A separate Chromium with its own profile and dist/chromium loaded; reloads on rebuild (use with watch)
 	@$(NODE) scripts/dev-browser.mjs
+
+##@ Publish
+
+deploy: ## Publish the version in package.json: checks, pushes main, tags it, GitHub release with the zip, then make update (DRY=1: checks only)
+	@$(NODE) scripts/deploy.mjs $(if $(DRY),--dry-run)
 
 ##@ Housekeeping
 

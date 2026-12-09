@@ -5,6 +5,7 @@ import { AppearanceApp } from './AppearanceApp'
 import { AssistantsApp } from './AssistantsApp'
 import { BookmarksApp } from './BookmarksApp'
 import { ChangelogApp } from './ChangelogApp'
+import { useUpdateState } from './updates'
 import { HelpersApp } from './HelpersApp'
 import { Home } from './Home'
 import { ImportApp, queueImportFile } from './ImportApp'
@@ -69,6 +70,7 @@ function App() {
   const { appearance, set: setAppearance } = useAppearance()
   const toggle = useToggles(settings, update)
   const news = useWhatsNew(route.page === 'changelog')
+  const { update: available } = useUpdateState()
   const logCount = useStored(async () => (await loadBridgeLog()).length, BRIDGE_LOG_KEY, 0)
   const toured = useStored(async () => !!(await chrome.storage.local.get(WELCOME_KEY))[WELCOME_KEY], WELCOME_KEY, true)
   const [dragging, setDragging] = useState(false)
@@ -98,13 +100,14 @@ function App() {
           ))}
         </nav>
         <a class={`tour-link version-link ${page === 'changelog' ? 'active' : ''}`} href="#changelog" title="What's new">v{news.version}{news.unseen && <span class="new-dot" aria-label="New" />}</a>
+        {settings.updateCheck.enabled && available && <a class="update-pill" href={available.download ?? available.url} target="_blank" rel="noreferrer" title={`Version ${available.version} is available: download it`}><Icon name="download" size={14} /> {available.version}</a>}
         <a class={`tour-link ${page === 'appearance' ? 'active' : ''}`} href="#appearance"><Icon name="palette" size={16} /> Appearance</a>
         <a class={`tour-link ${page === 'welcome' ? 'active' : ''}`} href="#welcome"><Icon name="sparkles" size={16} /> Tour</a>
       </header>
       <main>
-        {page === 'home' && <Home settings={settings} toured={toured} toggle={toggle} whatsNew={news.unseen} />}
+        {page === 'home' && <Home settings={settings} toured={toured} toggle={toggle} whatsNew={news.unseen} update={settings.updateCheck.enabled ? available : undefined} />}
         {page === 'appearance' && <AppearanceApp appearance={appearance} set={setAppearance} />}
-        {page === 'changelog' && <ChangelogApp version={news.version} />}
+        {page === 'changelog' && <ChangelogApp version={news.version} settings={settings} toggle={toggle} />}
         {page === 'welcome' && <Welcome settings={settings} update={update} toggle={toggle} groups={groups} set={set} />}
         {page === 'groups' && <TabGroupsApp settings={settings} update={update} toggle={toggle} tab={route.tab} groups={groups} set={set} />}
         {page === 'helpers' && <HelpersApp settings={settings} update={update} toggle={toggle} />}

@@ -59,6 +59,8 @@ export type FeatureSettings = {
   staleTabs: { enabled: boolean; days: number; skipGrouped: boolean; autoClose: boolean }
   /** Bookmarks organizer: duplicates, empty folders, dead links, sorting by your groups; only when you ask (needs the bookmarks permission) */
   bookmarks: { enabled: boolean }
+  /** Once a day, asks GitHub for the latest release and tells you when there is a newer version (needs the notifications permission) */
+  updateCheck: { enabled: boolean }
   /**
    * Lets a local code assistant drive the browser. Only the on/off switch is a
    * synced setting; the capabilities are per device (storage.local),
@@ -83,6 +85,7 @@ export const featureIds = [
   'duplicates',
   'staleTabs',
   'bookmarks',
+  'updateCheck',
   'bridge',
 ] as const satisfies readonly FeatureId[]
 
@@ -118,6 +121,7 @@ export const defaultSettings = (): FeatureSettings => ({
   duplicates: { enabled: false, ...defaultDuplicateOptions() },
   staleTabs: { enabled: false, days: DEFAULT_STALE_DAYS, skipGrouped: true, autoClose: false },
   bookmarks: { enabled: false },
+  updateCheck: { enabled: false },
   bridge: { enabled: false },
 })
 
@@ -215,6 +219,7 @@ export function normalizeSettings(raw: unknown): FeatureSettings {
       autoClose: bool(staleTabs, 'autoClose', d.staleTabs.autoClose),
     },
     bookmarks: { enabled: bool(section('bookmarks'), 'enabled', d.bookmarks.enabled) },
+    updateCheck: { enabled: bool(section('updateCheck'), 'enabled', d.updateCheck.enabled) },
     bridge: { enabled: bool(section('bridge'), 'enabled', d.bridge.enabled) },
   }
 }

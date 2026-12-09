@@ -59,6 +59,7 @@ export const featureNeeds: Partial<Record<FeatureId, { permissions?: string[]; o
   share: { permissions: ['clipboardWrite'] },
   gestures: { origins: ['<all_urls>'] },
   bookmarks: { permissions: ['bookmarks'] },
+  updateCheck: { permissions: ['notifications'] },
 }
 
 export type PatchPlan = { ok: true; settings: FeatureSettings; turnedOn: FeatureId[] } | { ok: false; error: string }

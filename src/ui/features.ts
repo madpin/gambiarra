@@ -3,7 +3,7 @@ import type { IconName } from './icons'
 import type { AppId } from './route'
 
 /** The single list of features: the home page, the welcome tour and the apps all read it */
-export const features: { id: FeatureId; app: AppId; title: string; summary: string; example: string; href: string }[] = [
+export const features: { id: FeatureId; app: AppId | 'gambiarra'; title: string; summary: string; example: string; href: string }[] = [
   { id: 'autoGroup', app: 'groups', title: 'Auto-group tabs', summary: 'Tabs go into colored tab groups by URL pattern.', example: 'Open github.com and it lands in your blue “Work” group, in the right window.', href: '#groups' },
   { id: 'groupsFirst', app: 'groups', title: 'Groups before single tabs', summary: 'Keeps tab groups in front of ungrouped tabs.', example: 'Your groups stay on the left; loose tabs stay on the right. Pinned tabs never move.', href: '#groups/behavior' },
   { id: 'collapse', app: 'groups', title: 'Collapse groups', summary: 'Folds away the groups you are not using.', example: 'After two idle minutes “News” folds itself. The group you are in never does.', href: '#groups/behavior' },
@@ -17,6 +17,7 @@ export const features: { id: FeatureId; app: AppId; title: string; summary: stri
   { id: 'duplicates', app: 'groups', title: 'Duplicate tabs', summary: 'Finds tabs showing the same page and closes the extras.', example: 'The popup says “4 duplicate tabs”. One press, and the copies are gone; the one you were using stays.', href: '#groups/tidy' },
   { id: 'staleTabs', app: 'groups', title: 'Unused tabs', summary: 'Puts tabs you have not used for weeks away into a session.', example: 'Forty tabs untouched for two weeks go into “Unused tabs, 4 Dec”. Nothing is lost: open it again if you miss one.', href: '#groups/tidy' },
   { id: 'bookmarks', app: 'bookmarks', title: 'Bookmarks organizer', summary: 'Finds duplicate bookmarks, empty folders and links that are gone, and sorts loose bookmarks into folders by your groups.', example: '“12 duplicate bookmarks, 4 empty folders, 9 links that are gone.” Remove them in one press, and put any back from the list of removed ones.', href: '#bookmarks' },
+  { id: 'updateCheck', app: 'gambiarra', title: 'Tell me about new versions', summary: 'A notification when a newer version of Gambiarra is out.', example: 'Version 0.9.0 is released: a notification says so, and the settings show a Download button until you install it.', href: '#changelog' },
   { id: 'bridge', app: 'assistants', title: 'Browser bridge', summary: 'Lets Claude Code, Codex and similar tools work with your browser.', example: 'Ask “summarize the article in my active tab”, and it reads it, without ads.', href: '#assistants' },
 ]
 
@@ -27,3 +28,6 @@ export const apps: { id: AppId; icon: IconName; title: string; summary: string }
   { id: 'assistants', icon: 'bot', title: 'Assistants', summary: 'Let code assistants read pages and work with your tabs, within limits you set.' },
   { id: 'import', icon: 'download', title: 'Import & export', summary: 'Bring your groups from Auto-Group Tabs or a file, or take a backup.' },
 ]
+
+/** Not an app with a page of its own: features about Gambiarra itself, set on the What's new page */
+export const extension = { id: 'gambiarra' as const, title: 'Updates' }

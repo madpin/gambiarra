@@ -248,6 +248,42 @@ test('notifications: place, style and length are chosen on the Appearance page, 
   await expect(probe.getByRole('radio', { name: 'Top right' })).toHaveCount(0)
 })
 
+test('new versions: switched on, a newer release is announced once and shown until installed; off leaves nothing behind', async ({ probe, port }) => {
+  const notes = () => probe.evaluate(async () => Object.keys(await chrome.notifications.getAll()))
+  const alarm = () => probe.evaluate(async () => !!(await chrome.alarms.get('gambiarra:update-check')))
+  await probe.evaluate(p => chrome.storage.local.set({ testReleaseApi: `http://127.0.0.1:${p}/release/v99.0.0.json` }), port)
+  await go(probe, '#changelog')
+  const card = probe.locator('section').filter({ has: probe.getByRole('heading', { name: 'New versions' }) })
+  await expect(card.getByText('Tell me about new versions')).toBeVisible()
+  await card.getByRole('switch', { name: 'Tell me about new versions' }).click()
+
+  // Checked right away: found, announced, offered in the top bar and on the page
+  await expect(card.getByText('Version 99.0.0 is available')).toBeVisible()
+  await expect.poll(notes).toEqual(['gambiarra:update'])
+  expect(await alarm()).toBe(true)
+  await expect(probe.locator('.topbar .update-pill')).toHaveAttribute('href', 'https://github.com/madpin/gambiarra/releases/download/v99.0.0/gambiarra-chromium.zip')
+  await go(probe, '#home')
+  await expect(probe.getByText('Version 99.0.0 is available.')).toBeVisible()
+
+  // Checking again does not announce the same version twice
+  await probe.evaluate(() => chrome.notifications.clear('gambiarra:update'))
+  await go(probe, '#changelog')
+  await card.getByRole('button', { name: 'Check now' }).click()
+  await expect(card.getByRole('button', { name: 'Check now' })).toBeEnabled()
+  expect(await notes()).toEqual([])
+
+  // An older release is not an update
+  await probe.evaluate(p => chrome.storage.local.set({ testReleaseApi: `http://127.0.0.1:${p}/release/v0.0.1.json`, updateCheck: { checkedAt: 1 } }), port)
+  await card.getByRole('button', { name: 'Check now' }).click()
+  await expect(card.getByText(/You have the latest version/)).toBeVisible()
+  await expect(probe.locator('.topbar .update-pill')).toHaveCount(0)
+
+  // Off: no alarm, nothing kept
+  await card.getByRole('switch', { name: 'Tell me about new versions' }).click()
+  await expect.poll(alarm).toBe(false)
+  await expect.poll(() => probe.evaluate(async () => (await chrome.storage.local.get('updateCheck')).updateCheck ?? null)).toBeNull()
+})
+
 /** The popup is opened as a tab here, so tell it which tab it is about (what the toolbar button knows by itself) */
 async function openPopup(probe: import('@playwright/test').Page, port: number, path = 'some') {
   const site = await probe.context().newPage()

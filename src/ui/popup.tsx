@@ -15,6 +15,7 @@ import { Icon } from './icons'
 import { Keys, Shortcut } from './Keys'
 import { Switch } from './kit'
 import { PopupTools } from './PopupTools'
+import { useUpdateState } from './updates'
 
 const NEW = '__new__'
 
@@ -101,6 +102,7 @@ function Popup() {
   useAppearance()
   const { groups, ready, set } = useGroups()
   const { settings, ready: settingsReady, update } = useSettings()
+  const { update: available } = useUpdateState()
   const tab = useTab()
   const [scope, setScope] = useState(0)
   const [target, setTarget] = useState<string>()
@@ -217,6 +219,7 @@ function Popup() {
         <a href="#" onClick={e => (e.preventDefault(), open('#welcome'))}>Tour</a>
         <a href="#" onClick={e => (e.preventDefault(), open('#assistants/activity'))}>Activity</a>
         <a href="#" onClick={e => (e.preventDefault(), open('#changelog'))} title="What's new">v{chrome.runtime.getManifest().version}</a>
+        {settings.updateCheck.enabled && available && <a class="update-pill" href={available.download ?? available.url} target="_blank" rel="noreferrer" title={`Version ${available.version} is available: download it`}><Icon name="download" size={13} /> {available.version}</a>}
         <span class="grow" />
         <Shortcut command="open-settings" />
       </div>

@@ -5,6 +5,14 @@ and the project follows [Semantic Versioning](https://semver.org/) once it has a
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-10
+
+### Added
+- **Tell me about new versions** (What's new page, and Home under Updates; off by default): once a day Gambiarra asks GitHub for the latest release, and when there is a newer one a notification says so, once per version. Until you install it, a Download pill sits next to the version in the top bar and the popup, and Home shows a banner with Download and Release notes. "Check now" checks right away, and the page says what the last check found. It asks for permission to show notifications when you switch it on and gives it back when you switch it off; switched off, nothing is checked and nothing is kept. The browser cannot update an extension loaded from a download by itself, so installing stays one step: unzip over the folder and reload.
+
+### Developers
+- `make deploy` publishes the version in `package.json` as a GitHub release, after checking that main is clean and pushed, the version has a changelog section and no tag yet, the lockfile uses the public npm registry, and `make check` passes, then updates the copy in your own browser (`make update`). `make deploy DRY=1` only checks and builds.
+
 ## [0.8.0] - 2026-12-08
 
 ### Added
