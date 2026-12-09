@@ -11,6 +11,14 @@ you switch it on**, and it is built around one promise:
 **A feature you switch off costs your browser nothing.** No listeners, no timers, no content scripts, no open connections.
 There is a test for it.
 
+<p align="center">
+  <a href="https://github.com/madpin/gambiarra/releases/latest/download/gambiarra-chromium.zip"><img src="https://img.shields.io/badge/Download-Gambiarra%20for%20Chrome-3b4fd6?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Download Gambiarra for Chrome" height="44"></a>
+  <br>
+  <a href="https://github.com/madpin/gambiarra/releases/latest"><img src="https://img.shields.io/github/v/release/madpin/gambiarra?label=latest&color=3b4fd6" alt="Latest release"></a>
+  <br>
+  <sub>A zip for Chrome, Edge, Brave and Arc · <a href="#install">how to install it</a> (one minute)</sub>
+</p>
+
 Built for Chromium browsers (Chrome, Edge, Brave, Arc). A Firefox build is produced but not tested yet.
 
 <p align="center"><img src="docs/screenshots/home.jpg" alt="The Gambiarra home page: five apps, every feature off until you switch it on"></p>
@@ -19,6 +27,7 @@ Built for Chromium browsers (Chrome, Edge, Brave, Arc). A Firefox build is produ
 
 ## Contents
 
+- [Install](#install)
 - [Tab groups](#tab-groups)
 - [Tidying up](#tidying-up)
 - [Page helpers](#page-helpers)
@@ -26,10 +35,31 @@ Built for Chromium browsers (Chrome, Edge, Brave, Arc). A Firefox build is produ
 - [Notifications and appearance](#notifications-and-appearance)
 - [The popup](#the-popup)
 - [Browser bridge for code assistants](#browser-bridge-for-code-assistants)
-- [Install](#install)
 - [Privacy and permissions](#privacy-and-permissions)
-- [Develop](#develop)
+- [Develop](#develop) (building from source, and the bridge setup)
 - [Credits and license](#credits-and-license)
+
+---
+
+## Install
+
+**[⬇ Download gambiarra-chromium.zip](https://github.com/madpin/gambiarra/releases/latest/download/gambiarra-chromium.zip)** (the latest release; all versions are on the [releases page](https://github.com/madpin/gambiarra/releases)).
+
+1. **Unzip it** into a folder you will keep, e.g. `Documents/Gambiarra`. The browser loads the extension from that folder, so
+   leave it there.
+2. Open **`chrome://extensions`** (Edge: `edge://extensions`, Brave: `brave://extensions`) and turn on **Developer mode**
+   (top right).
+3. Click **Load unpacked** and pick the unzipped folder. Pin Gambiarra to the toolbar from the puzzle-piece menu.
+
+A welcome tour opens and walks through each tool, with a switch for everything.
+
+<p align="center"><img src="docs/screenshots/welcome.jpg" alt="The welcome tour that opens the first time" width="640"></p>
+
+**To update**, download the new zip, replace the folder's contents, and press the reload arrow on Gambiarra's card in
+`chrome://extensions`. Your settings stay: the extension ID is fixed.
+
+Everything works from the download except the **browser bridge** for code assistants, which needs a small helper on your
+computer. See [the bridge setup](#set-up-the-browser-bridge) under Develop.
 
 ---
 
@@ -187,32 +217,6 @@ sign-in wall, a page that tries to give orders, …).
 
 ---
 
-## Install
-
-Requires Node 22 or newer (see `.nvmrc`).
-
-```bash
-git clone https://github.com/madpin/gambiarra.git
-cd gambiarra
-make setup        # `make` lists everything; `make status` shows what is set up or out of date
-```
-
-This builds the extension and installs it to `~/.local/share/gambiarra/chromium`. It also puts the `gambiarra` command in
-`~/.local/bin`, installs the assistant skill for Claude Code and Codex, and registers the bridge helper (`make install-host`).
-
-Then go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick
-`~/.local/share/gambiarra/chromium` (`make where` prints the path). A welcome tour opens. To update later, pull and run
-`make update`; it rebuilds and reloads the extension when the bridge is connected.
-
-<p align="center"><img src="docs/screenshots/welcome.jpg" alt="The welcome tour that opens the first time" width="640"></p>
-
-Just want the extension, without the bridge? Download `gambiarra-chromium.zip` from the
-[latest release](https://github.com/madpin/gambiarra/releases/latest), unzip it, and load the folder the same way.
-
-**Lean or full build.** Driving pages (scripts, DevTools) needs Chromium's `debugger` permission, which cannot be optional.
-`make setup` installs the *full* build; `FULL=0` gives the *lean* one, which asks for less at install and offers every
-other capability. The release zip is the lean build.
-
 ## Privacy and permissions
 
 - Nothing leaves your computer. There is no server, no analytics, and no account.
@@ -223,6 +227,28 @@ other capability. The release zip is the lean build.
 - The extension ID is fixed, so the bridge helper only ever answers this extension.
 
 ## Develop
+
+Building from source is for working on Gambiarra, or for the browser bridge. It needs Node 22 or newer (see `.nvmrc`).
+
+### Set up the browser bridge
+
+```bash
+git clone https://github.com/madpin/gambiarra.git
+cd gambiarra
+make setup        # `make` lists everything; `make status` shows what is set up or out of date
+```
+
+This builds the extension and installs it to `~/.local/share/gambiarra/chromium`. It also puts the `gambiarra` command in
+`~/.local/bin`, installs the assistant skill for Claude Code and Codex, and registers the bridge helper (`make install-host`).
+Load `~/.local/share/gambiarra/chromium` with **Load unpacked** instead of the downloaded folder (`make where` prints the
+path; remove the downloaded copy first, they share an ID). To update, pull and run `make update`, which rebuilds and reloads
+the extension when the bridge is connected.
+
+**Lean or full build.** Driving pages (scripts, DevTools) needs Chromium's `debugger` permission, which cannot be optional.
+`make setup` installs the *full* build; `FULL=0` gives the *lean* one, which asks for less at install and offers every
+other capability. The download is the lean build.
+
+### Work on it
 
 ```bash
 make check        # typecheck, unit tests, build
