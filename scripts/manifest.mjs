@@ -40,7 +40,8 @@ export function manifest(target, { full = false, test = false } = {}) {
     // organizer, and the bridge's bookmarks capability), and the browser bridge's capabilities.
     // nativeMessaging: starts the bridge's helper, asked for when the bridge is set up. notifications (in bridgePermissions):
     // also "tell me about new versions", which needs no host permission (GitHub's API answers any origin).
-    // bookmarks, history and search (in bridgePermissions): also the command center, which searches them and the web
+    // bookmarks, history and search (in bridgePermissions): also the command center, which searches them and the web.
+    // downloads (in bridgePermissions): also the automatic backup's file; nativeMessaging: also its helper (bridge/backup-host.mjs)
     optional_permissions: ['clipboardWrite', 'nativeMessaging', ...bridgePermissions],
     // Only the cookies capability needs it, and only when it is switched on
     optional_host_permissions: ['<all_urls>'],
@@ -73,7 +74,7 @@ export function manifest(target, { full = false, test = false } = {}) {
   // given the one host the tests use, and the optional permissions they need. Never part of what is installed or zipped.
   if (test) {
     base.host_permissions = ['http://127.0.0.1/*']
-    base.permissions = [...base.permissions, 'nativeMessaging', 'bookmarks', 'notifications', 'history', 'search']
+    base.permissions = [...base.permissions, 'nativeMessaging', 'bookmarks', 'notifications', 'history', 'search', 'downloads']
   }
 
   if (target === 'gecko') {

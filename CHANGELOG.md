@@ -5,6 +5,18 @@ and the project follows [Semantic Versioning](https://semver.org/) once it has a
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-10
+
+### Added
+- **Automatic backup** (Import & export, off until you switch it on). Removing an extension makes the browser erase its data, which is how a reinstall lost everything. Once a day, when something changed, a copy of your groups, feature settings, appearance, toolbar popup and saved sessions goes outside the browser: to `Downloads/Gambiarra/gambiarra-backup.json` (asks for the downloads permission), to the new **backup helper** (the latest and one a day for two weeks in `~/.local/share/gambiarra/backups`; asks for the native messaging permission), or both. Nothing is written while there is nothing to keep, so switching it on after a reinstall never overwrites the good copy. "Back up now" and the last result per place are shown. What assistants may do is never in it.
+- **Restore a backup**: the welcome tour offers it when there are no groups yet (right after a reinstall), and so does Import & export. Pick the backup file, or read it back from the backup helper. Sessions are added to the ones you have; full exports and backups restore them too.
+- **A warning against removing to update**, in the update instructions on the What's new page, on Import & export and in the README: replace the files and reload, never Remove.
+- The backup helper is a second native messaging host (`bridge/backup-host.mjs`), registered by `make install-host` next to the bridge's. It answers one message and stops; assistants cannot reach it. **Run `make install-host` again** to register it.
+- **Suggested groups** on the Tab groups page, worked out from the tabs you have open that no group catches yet: tab groups you made by hand in the browser (keeping their name and color), local pages (localhost, your network), a busy section of a site (`github.com/madpin/*` when most of your GitHub tabs are there), and sites with several tabs (`*.google.com` when they span Docs and Mail). Each shows its patterns and how many open tabs it would catch; one click creates it. This replaces the per-site chips, also in the welcome tour.
+- **How patterns work**, a guide at the bottom of the Tab groups page (folded; a link above the groups opens it): what each kind of pattern catches, with addresses it matches and misses.
+- **Choose what the toolbar popup shows**, and in which order: Appearance, Toolbar popup, or *Customize* at the bottom of the popup. Sections: the command center's **search** (results as you type, right in the popup), **this page** (adding it to a group), **your tab groups** (with how many open tabs each holds, a click shows a group's tabs, auto-group on or off, Regroup), **quick actions** (buttons for the command center actions you pick: copy the link, pin, duplicate, save the window, close duplicates…), copy a link, assistants, tidy up, sessions, and **feature switches**. Presets: *This page* (the popup as it was, the default), *Search first*, *Tab groups* and *Minimal*. The choice is kept on each computer and travels in a full export.
+- **A hint for patterns that probably do not do what you meant.** A wildcard without a slash, like `*eve*`, only looks at the site name: it catches `eve.com` but not `example.com/steve` or `?q=eve`. While you type it, or while a group has it, Gambiarra says so and offers `*/*eve*` (anywhere after the site name) or `/eve/i` (anywhere, any case) in one click. A bare word like `github` gets a hint too.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added

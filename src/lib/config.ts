@@ -7,6 +7,8 @@
  */
 import { type FeatureId, type FeatureSettings, featureIds, normalizeSettings } from '../core/settings'
 import { mergeGroups, parseGroup, parseGroups } from './groups'
+import { type PopupLayout, normalizePopupLayout } from './popup-layout'
+import { type Session, normalizeSessions } from './sessions'
 import { type Appearance, normalizeAppearance } from './themes'
 import type { GroupConfiguration } from './types'
 
@@ -20,6 +22,10 @@ export type Snapshot = {
   settings: FeatureSettings
   groups: GroupConfiguration[]
   appearance: Appearance
+  /** What the toolbar popup shows (since 0.12.0) */
+  popup?: PopupLayout
+  /** Saved sessions: only in automatic backups (lib/backup), which keep everything */
+  sessions?: Session[]
 }
 
 export const snapshot = (version: string, settings: FeatureSettings, groups: GroupConfiguration[], appearance: Appearance, now = new Date()): Snapshot => ({
@@ -31,7 +37,7 @@ export const snapshot = (version: string, settings: FeatureSettings, groups: Gro
   appearance,
 })
 
-export type ParsedSnapshot = { settings?: FeatureSettings; groups: GroupConfiguration[]; appearance?: Appearance }
+export type ParsedSnapshot = { settings?: FeatureSettings; groups: GroupConfiguration[]; appearance?: Appearance; popup?: PopupLayout; sessions?: Session[] }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -45,6 +51,8 @@ export function parseSnapshot(raw: unknown): ParsedSnapshot | undefined {
     settings: isObject(raw.settings) ? normalizeSettings(raw.settings) : undefined,
     groups: parseGroups(raw.groups),
     appearance: isObject(raw.appearance) ? normalizeAppearance(raw.appearance) : undefined,
+    popup: isObject(raw.popup) ? normalizePopupLayout(raw.popup) : undefined,
+    sessions: Array.isArray(raw.sessions) ? normalizeSessions(raw.sessions) : undefined,
   }
 }
 
@@ -60,6 +68,7 @@ export const featureNeeds: Partial<Record<FeatureId, { permissions?: string[]; o
   gestures: { origins: ['<all_urls>'] },
   bookmarks: { permissions: ['bookmarks'] },
   updateCheck: { permissions: ['notifications'] },
+  backup: { permissions: ['downloads'] },
   commandCenter: { permissions: ['bookmarks', 'history'] },
 }
 

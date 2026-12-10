@@ -274,6 +274,7 @@ async function main() {
       if (!done.length) fail(`No Chromium browser found${flags.browser ? ` called ${flags.browser}` : ''}. Install the helper for one you use with: gambiarra install-host --browser Chrome`, 1)
       for (const d of done) console.log(`${d.name}: ${d.file}`)
       console.log('\nDone. Nothing runs by itself: the browser starts the helper when you switch the bridge on in Gambiarra, and stops it when you switch it off.')
+      console.log('The backup helper is registered too: with Automatic backup on (Import & export), it keeps copies in ' + paths().backups + '.')
       return
     }
     case 'uninstall-host': {

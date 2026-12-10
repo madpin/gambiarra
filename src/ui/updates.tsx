@@ -79,6 +79,7 @@ export function UpdateSettings({ settings, toggle }: { settings: FeatureSettings
             Your settings stay. Built from source? <code>git pull</code> and <code>make update</code>.
           </>} />
         )}
+        <Row stacked title="Never Remove it to update" description={<>Removing Gambiarra on <code>chrome://extensions</code> erases its groups, settings and sessions: the browser deletes an extension's data with it. Replace the files and reload instead. To be safe anyway, switch on <a href="#import">Automatic backup</a>.</>} />
         {error && <div class="err small" role="status">{error}</div>}
       </FeatureRow>
       {!on && <p class="muted small">Or look at the <a href={RELEASES_PAGE} target="_blank" rel="noreferrer">releases page</a> now and then.</p>}

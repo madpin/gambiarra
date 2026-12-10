@@ -64,6 +64,14 @@ export type FeatureSettings = {
   bookmarks: { enabled: boolean }
   /** Once a day, asks GitHub for the latest release and tells you when there is a newer version (needs the notifications permission) */
   updateCheck: { enabled: boolean }
+  /** Once a day (when something changed), a copy of everything outside the browser, which survives removing the extension */
+  backup: {
+    enabled: boolean
+    /** A file in Downloads/Gambiarra (needs the downloads permission) */
+    toDownloads: boolean
+    /** A folder on this computer, through the backup helper (`make install-host`; needs the nativeMessaging permission) */
+    toHelper: boolean
+  }
   /** A search box on a shortcut: Gambiarra's tools and apps, open tabs, bookmarks and history (needs the bookmarks and history permissions) */
   commandCenter: {
     enabled: boolean
@@ -104,6 +112,7 @@ export const featureIds = [
   'staleTabs',
   'bookmarks',
   'updateCheck',
+  'backup',
   'commandCenter',
   'bridge',
 ] as const satisfies readonly FeatureId[]
@@ -141,6 +150,7 @@ export const defaultSettings = (): FeatureSettings => ({
   staleTabs: { enabled: false, days: DEFAULT_STALE_DAYS, skipGrouped: true, autoClose: false },
   bookmarks: { enabled: false },
   updateCheck: { enabled: false },
+  backup: { enabled: false, toDownloads: true, toHelper: false },
   commandCenter: { enabled: false, inPage: true, tools: true, tabs: true, bookmarks: true, history: true, web: true, historyDays: 90 },
   bridge: { enabled: false },
 })
@@ -241,6 +251,11 @@ export function normalizeSettings(raw: unknown): FeatureSettings {
     },
     bookmarks: { enabled: bool(section('bookmarks'), 'enabled', d.bookmarks.enabled) },
     updateCheck: { enabled: bool(section('updateCheck'), 'enabled', d.updateCheck.enabled) },
+    backup: {
+      enabled: bool(section('backup'), 'enabled', d.backup.enabled),
+      toDownloads: bool(section('backup'), 'toDownloads', d.backup.toDownloads),
+      toHelper: bool(section('backup'), 'toHelper', d.backup.toHelper),
+    },
     commandCenter: {
       enabled: bool(commandCenter, 'enabled', d.commandCenter.enabled),
       inPage: bool(commandCenter, 'inPage', d.commandCenter.inPage),

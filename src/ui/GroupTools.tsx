@@ -1,9 +1,11 @@
-/** Helpers for building groups: presets, and suggestions from the tabs that are open right now. */
+/** Helpers for building groups: presets, suggestions from the tabs that are open right now, and a guide to patterns. */
 import { useEffect, useState } from 'preact/hooks'
-import { compileGroups, findMatch } from '../lib/match'
-import { patternPresets, registrableDomain, suggestGroupTitle, suggestPatterns } from '../lib/suggest'
+import { type GroupSuggestion, suggestGroups } from '../lib/group-suggest'
+import { patternGuide } from '../lib/pattern-guide'
+import { patternPresets } from '../lib/suggest'
 import type { GroupConfiguration } from '../lib/types'
 import { newGroup } from '../lib/groups'
+import { colorHex } from './colors'
 import { Icon } from './icons'
 import { Section } from './kit'
 
@@ -28,44 +30,66 @@ export function Presets({ groups, set, open = false, id = 'groups-presets' }: { 
   )
 }
 
-type Candidate = { domain: string; count: number; sample: string }
-
-/** The sites of open tabs that no group matches yet, busiest first */
+/** Groups suggested from the tabs that are open right now (see src/lib/group-suggest.ts) */
 export function OpenTabSuggestions({ groups, set }: { groups: GroupConfiguration[]; set: Set }) {
-  const [candidates, setCandidates] = useState<Candidate[]>([])
-  const [loaded, setLoaded] = useState(false)
+  const [suggestions, setSuggestions] = useState<GroupSuggestion[]>([])
 
-  const scan = async () => {
-    const tabs = await chrome.tabs.query({})
-    const compiled = compileGroups(groups)
-    const byDomain = new Map<string, Candidate>()
-    for (const tab of tabs) {
-      if (!tab.url || !/^https?:/.test(tab.url) || findMatch(compiled, tab.url)) continue
-      const domain = registrableDomain(new URL(tab.url).hostname.replace(/^www\./, ''))
-      const entry = byDomain.get(domain) ?? { domain, count: 0, sample: tab.url }
-      entry.count++
-      byDomain.set(domain, entry)
-    }
-    setCandidates([...byDomain.values()].sort((a, b) => b.count - a.count).slice(0, 8))
-    setLoaded(true)
-  }
-  useEffect(() => void scan(), [groups.length])
+  useEffect(() => {
+    let stale = false
+    void Promise.all([chrome.tabs.query({}), chrome.tabGroups.query({})]).then(([tabs, browserGroups]) => {
+      if (stale) return
+      const open = tabs.flatMap(t => (t.url ? [{ url: t.url, groupId: t.groupId >= 0 ? t.groupId : undefined }] : []))
+      setSuggestions(suggestGroups(open, groups, browserGroups))
+    })
+    return () => void (stale = true)
+  }, [groups])
 
-  if (!loaded || !candidates.length) return null
+  if (!suggestions.length) return null
+  const create = (s: GroupSuggestion) => set([...groups, newGroup(s.title, s.patterns, s.color)], { immediate: true })
   return (
     <div class="card">
-      <b>Open tabs without a group</b>
-      <div class="muted">Sites you have open that no group catches. One click makes a group for the whole site.</div>
-      <div class="chips">
-        {candidates.map(c => {
-          const pattern = suggestPatterns(c.sample).find(s => s.id === 'domain' || s.id === 'subdomains' || s.id === 'site')?.patterns ?? [c.domain]
-          return (
-            <button class="chip-button" key={c.domain} title={`Create “${suggestGroupTitle(c.sample)}” for ${pattern.join(', ')}`} onClick={() => set([...groups, newGroup(suggestGroupTitle(c.sample) || c.domain, pattern)], { immediate: true })}>
-              <Icon name="plus" size={14} /> {c.domain} <span class="muted">{c.count} {c.count === 1 ? 'tab' : 'tabs'}</span>
-            </button>
-          )
-        })}
+      <b>Suggested groups</b>
+      <div class="muted">From the tabs you have open that no group catches yet: groups you made by hand, local pages, busy sections of a site, and sites with several tabs.</div>
+      <div class="suggestions">
+        {suggestions.map(s => (
+          <div class="suggestion" key={s.id} style={{ '--g': colorHex[s.color] }}>
+            <span class="gdot" aria-hidden="true" style={{ background: colorHex[s.color] }} />
+            <div class="suggestion-text">
+              <div><b>{s.title}</b> <span class="muted small">· {s.reason}</span></div>
+              <div class="small" title={s.urls.join('\n')}>
+                {s.patterns.map(p => <code key={p}>{p}</code>)} <span class="muted">catches {s.urls.length} open {s.urls.length === 1 ? 'tab' : 'tabs'}</span>
+              </div>
+            </div>
+            <button onClick={() => create(s)}><Icon name="plus" size={14} /> Create</button>
+          </div>
+        ))}
       </div>
     </div>
   )
 }
+
+/** How patterns work, with examples the unit tests keep honest */
+export function PatternGuide({ id = 'groups-pattern-guide' }: { id?: string }) {
+  return (
+    <Section id={id} title="How patterns work" description="What each kind of pattern catches. Try any address in the tester at the top." defaultOpen={false}>
+      <table class="guide">
+        <thead><tr><th>Pattern</th><th>What it catches</th></tr></thead>
+        <tbody>
+          {patternGuide.map(e => (
+            <tr key={e.pattern}>
+              <td><code>{e.pattern}</code></td>
+              <td>
+                {e.explanation}
+                <div class="small"><span class="ok">✓</span> {e.matches.map(shortUrl).join(', ')}</div>
+                <div class="small"><span class="err">✗</span> {e.misses.map(shortUrl).join(', ')}</div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="muted small">Groups are checked from first to last and the first match wins, so put narrow groups (one section of a site) above wide ones (the whole site). Several patterns in one group are alternatives: a tab joins when any of them matches.</p>
+    </Section>
+  )
+}
+
+const shortUrl = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')

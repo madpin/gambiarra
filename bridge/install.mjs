@@ -7,7 +7,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { EXTENSION_ID, HOST_NAME } from '../scripts/extension-key.mjs'
+import { BACKUP_HOST_NAME, EXTENSION_ID, HOST_NAME } from '../scripts/extension-key.mjs'
 import { paths } from './paths.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -34,12 +34,17 @@ export function browsers(platform = process.platform, home = homedir()) {
   return []
 }
 
-export const manifestFile = dir => join(dir, 'NativeMessagingHosts', `${HOST_NAME}.json`)
+export const manifestFile = (dir, name = HOST_NAME) => join(dir, 'NativeMessagingHosts', `${name}.json`)
 
-export function hostManifest(launcher, extraIds = []) {
+const descriptions = {
+  [HOST_NAME]: 'Gambiarra: lets code assistants on this computer work with your browser',
+  [BACKUP_HOST_NAME]: 'Gambiarra: keeps a backup of your settings on this computer, which survives removing the extension',
+}
+
+export function hostManifest(launcher, extraIds = [], name = HOST_NAME) {
   return {
-    name: HOST_NAME,
-    description: 'Gambiarra: lets code assistants on this computer work with your browser',
+    name,
+    description: descriptions[name],
     path: launcher,
     type: 'stdio',
     allowed_origins: [EXTENSION_ID, ...extraIds].map(id => `chrome-extension://${id}/`),
@@ -49,15 +54,19 @@ export function hostManifest(launcher, extraIds = []) {
 export function installHost({ extraIds = [], only, nodePath = process.execPath, env = process.env, home = homedir(), platform = process.platform } = {}) {
   const p = paths(env)
   mkdirSync(p.config, { recursive: true, mode: 0o700 })
-  writeFileSync(p.launcher, `#!/bin/sh\n# Written by gambiarra install-host: the browser starts this\nexec "${nodePath}" "${join(root, 'bridge', 'host.mjs')}"\n`)
-  chmodSync(p.launcher, 0o755)
+  // Two hosts: the bridge (assistants), and the backup helper, which is separate so a backup never disturbs the bridge
+  const hosts = [[HOST_NAME, p.launcher, 'host.mjs'], [BACKUP_HOST_NAME, p.backupLauncher, 'backup-host.mjs']]
+  for (const [, launcher, script] of hosts) {
+    writeFileSync(launcher, `#!/bin/sh\n# Written by gambiarra install-host: the browser starts this\nexec "${nodePath}" "${join(root, 'bridge', script)}"\n`)
+    chmodSync(launcher, 0o755)
+  }
 
   const done = []
   for (const [name, dir] of browsers(platform, home)) {
     if (only && name.toLowerCase() !== only.toLowerCase()) continue
     if (!existsSync(dir)) continue
     mkdirSync(join(dir, 'NativeMessagingHosts'), { recursive: true })
-    writeFileSync(manifestFile(dir), JSON.stringify(hostManifest(p.launcher, extraIds), null, 2) + '\n')
+    for (const [host, launcher] of hosts) writeFileSync(manifestFile(dir, host), JSON.stringify(hostManifest(launcher, extraIds, host), null, 2) + '\n')
     done.push({ name, file: manifestFile(dir) })
   }
   return done
@@ -67,8 +76,10 @@ export function uninstallHost({ env = process.env, home = homedir(), platform = 
   const removed = []
   for (const [name, dir] of browsers(platform, home)) {
     if (existsSync(manifestFile(dir))) (rmSync(manifestFile(dir)), removed.push(name))
+    rmSync(manifestFile(dir, BACKUP_HOST_NAME), { force: true })
   }
   rmSync(paths(env).launcher, { force: true })
+  rmSync(paths(env).backupLauncher, { force: true })
   return removed
 }
 

@@ -50,6 +50,34 @@ test('the options page toggles a feature and edits groups', async ({ probe }) =>
   await expect(probe.locator('.tester-group')).toHaveText('Reading')
 })
 
+test('groups are suggested from open tabs, and patterns that only look at site names are explained', async ({ probe, port }) => {
+  for (const path of ['one', 'two']) await (await probe.context().newPage()).goto(`http://127.0.0.1:${port}/${path}`)
+  await probe.bringToFront()
+  await go(probe, '#groups')
+
+  // Two local tabs no group catches: one suggestion makes the group
+  const suggestion = probe.locator('.suggestion', { hasText: 'Local network' })
+  await expect(suggestion).toContainText('catches 2 open tabs')
+  await suggestion.getByRole('button', { name: 'Create' }).click()
+  await expect(probe.getByLabel('Group name')).toHaveValue('Local network')
+  await expect(suggestion).toHaveCount(0)
+
+  // *eve* only looks at site names: say so while typing, and offer what was probably meant
+  await probe.getByRole('button', { name: 'Unfold' }).click()
+  const add = probe.getByLabel('Add pattern')
+  await add.fill('*eve*')
+  await expect(probe.locator('.pattern-hint')).toContainText('only looks at the site name')
+  await probe.getByRole('button', { name: 'Use */*eve*' }).click()
+  await expect(add).toHaveValue('*/*eve*')
+  await expect(probe.locator('.pattern-hint')).toHaveCount(0)
+
+  // The guide is folded at the bottom, and the link opens it
+  await expect(probe.locator('table.guide')).toBeHidden()
+  await probe.getByRole('button', { name: 'How patterns work' }).first().click()
+  await expect(probe.locator('table.guide')).toBeVisible()
+  await expect(probe.locator('table.guide')).toContainText('/eve/i')
+})
+
 test('the home page is a portal to the apps, and every feature is a row in one standard kit', async ({ probe }) => {
   for (const app of ['Tab groups', 'Tabs', 'Search', 'Page actions', 'Bookmarks', 'Assistants', 'Import & export']) await expect(probe.locator('.app-card-title').getByText(app, { exact: true })).toBeVisible()
 
@@ -420,6 +448,71 @@ test('the popup shows the bridge when it is on, and what assistants did', async 
   await expect(popup.getByRole('button', { name: /Assistants:/ })).toBeVisible()
   await expect(popup.getByLabel('Recent assistant actions')).toContainText('example.com/post')
   await expect(popup.getByRole('button', { name: 'Regroup all tabs' })).toBeVisible()
+})
+
+test('the popup shows what the user chose: search, quick actions, groups; chosen on the Appearance page', async ({ probe, port }) => {
+  await probe.evaluate(async () => {
+    await chrome.storage.sync.set({ settings: { autoGroup: { enabled: true }, duplicates: { enabled: true } } })
+    await chrome.storage.local.set({ popupLayout: { sections: ['search', 'actions', 'groups', 'page', 'link', 'assistants', 'tidy', 'sessions', 'switches'].map((id, i) => ({ id, on: i < 3 })), actions: ['do:duplicates', 'not:a-tool'] } })
+  })
+  await setGroups(probe, [{ id: 'g1', title: 'Local', color: 'green', matchers: ['127.0.0.1'] }])
+  const popup = await openPopup(probe, port)
+
+  // Search first, focused, and quiet until something is typed
+  const search = popup.getByRole('combobox')
+  await expect(search).toBeFocused()
+  await expect(popup.locator('.cc-row')).toHaveCount(0)
+  await search.fill('page some')
+  await expect(popup.getByRole('group', { name: 'Open tabs' })).toContainText('Page /some')
+  // This page is not chosen
+  await expect(popup.locator('.site')).toHaveCount(0)
+
+  // Quick actions: the chosen ones that exist, and what they say
+  await popup.getByRole('button', { name: 'Close duplicate tabs' }).click()
+  await expect(popup.getByLabel('Quick actions').getByRole('status')).toContainText('No duplicate tabs')
+
+  // Your groups, with their open tabs
+  await expect(popup.getByLabel('Your tab groups')).toContainText('Local')
+  await expect(popup.getByLabel('Your tab groups')).toContainText('1 tab')
+
+  // Chosen on the Appearance page: reorder, and presets
+  await go(probe, '#appearance')
+  const layout = () => probe.evaluate(async () => ((await chrome.storage.local.get('popupLayout')).popupLayout as { sections: { id: string; on: boolean }[] }).sections.filter(s => s.on).map(s => s.id))
+  await probe.getByRole('button', { name: 'Move Search down' }).click()
+  await expect.poll(layout).toEqual(['actions', 'search', 'groups'])
+  await probe.getByRole('group', { name: 'Popup preset' }).getByRole('button', { name: 'This page' }).click()
+  await expect.poll(layout).toEqual(['page', 'link', 'assistants', 'tidy', 'sessions'])
+  await probe.getByRole('switch', { name: 'Show Feature switches in the popup' }).check()
+  await expect.poll(layout).toContain('switches')
+})
+
+test('backup: written to Downloads when there is something to keep, and restored from the file on the welcome tour', async ({ probe }) => {
+  const state = () => probe.evaluate(async () => (await chrome.storage.local.get('backupState')).backupState as { at?: number; results: Record<string, { ok: boolean; message: string }> } | undefined)
+  await go(probe, '#import')
+  await expect(probe.getByText('Never Remove it')).toBeVisible()
+  await probe.getByRole('switch', { name: 'Back up automatically' }).check()
+  // A fresh install has nothing to keep: nothing is written over a good copy
+  await probe.getByRole('button', { name: 'Back up now' }).click()
+  await expect.poll(async () => (await state())?.results.downloads?.message).toContain('Nothing to keep yet')
+
+  await setGroups(probe, [{ id: 'g1', title: 'Work', color: 'blue', matchers: ['github.com'] }])
+  await probe.evaluate(async () => chrome.storage.local.set({ sessions: [{ id: 's1', name: 'Taxes', savedAt: 1, source: 'manual', groups: [], tabs: [{ url: 'https://example.com/', title: 'Ex', pinned: false }] }] }))
+  await probe.getByRole('button', { name: 'Back up now' }).click()
+  await expect.poll(async () => (await state())?.results.downloads).toMatchObject({ ok: true, message: expect.stringContaining('gambiarra-backup.json') })
+  expect((await state())?.at).toBeGreaterThan(0)
+
+  // Removing erases everything; the tour offers the restore, and the file brings groups and sessions back
+  const file = await probe.evaluate(async () => {
+    const r = await chrome.storage.sync.get(null)
+    return JSON.stringify({ format: 'gambiarra-config', version: '0.12.0', exportedAt: '', settings: (r.settings ?? {}), groups: [r['g:g1']], sessions: (await chrome.storage.local.get('sessions')).sessions })
+  })
+  await probe.evaluate(async () => (await chrome.storage.sync.clear(), await chrome.storage.local.clear()))
+  await probe.reload()
+  await go(probe, '#welcome')
+  await expect(probe.getByText('Coming back? Restore a backup')).toBeVisible()
+  await probe.getByLabel('Backup file').setInputFiles({ name: 'gambiarra-backup.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+  await expect(probe.getByRole('status').filter({ hasText: 'Imported 1 groups' })).toContainText('1 saved session')
+  expect(await probe.evaluate(async () => ((await chrome.storage.local.get('sessions')).sessions as { name: string }[]).map(s => s.name))).toEqual(['Taxes'])
 })
 
 test('the popup follows the theme', async ({ probe, port }) => {

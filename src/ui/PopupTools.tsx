@@ -1,4 +1,4 @@
-/** The popup's quick actions for the small features. Each shows only while its feature is switched on. */
+/** The popup's sections for the small features (see lib/popup-layout). Each shows only while its feature is switched on. */
 import { useEffect, useState } from 'preact/hooks'
 import type { FeatureSettings } from '../core/settings'
 import { type LinkFormat, formatLink, linkFormatLabels, linkFormats } from '../lib/links'
@@ -14,7 +14,7 @@ import { notify } from '../features/shared/notify'
  * Hands this page to assistants (the inbox), with a note, and the text selected on it. Opening the popup gave it
  * access to this tab (activeTab), which is how the selection is read; without that it sends the page alone.
  */
-function SendToAssistants({ tab }: { tab: chrome.tabs.Tab }) {
+export function SendToAssistants({ tab }: { tab: chrome.tabs.Tab }) {
   const [note, setNote] = useState('')
   const [selection, setSelection] = useState('')
   const [include, setInclude] = useState(true)
@@ -48,7 +48,7 @@ function SendToAssistants({ tab }: { tab: chrome.tabs.Tab }) {
   )
 }
 
-function CopyLink({ tab, share }: { tab: chrome.tabs.Tab; share: FeatureSettings['share'] }) {
+export function CopyLink({ tab, share }: { tab: chrome.tabs.Tab; share: FeatureSettings['share'] }) {
   const [copied, setCopied] = useState<LinkFormat>()
   const [failed, setFailed] = useState(false)
   const copy = async (format: LinkFormat) => {
@@ -83,23 +83,34 @@ function RecentSessions({ windowId }: { windowId?: number }) {
   )
 }
 
-export function PopupTools({ settings, tab }: { settings: FeatureSettings; tab?: chrome.tabs.Tab }) {
+const isWeb = (tab?: chrome.tabs.Tab) => !!tab?.url && /^https?:/.test(tab.url)
+
+export function LinkSection({ settings, tab }: { settings: FeatureSettings; tab?: chrome.tabs.Tab }) {
+  return settings.share.enabled && isWeb(tab) ? <CopyLink tab={tab!} share={settings.share} /> : null
+}
+
+export function SendSection({ settings, tab }: { settings: FeatureSettings; tab?: chrome.tabs.Tab }) {
+  return settings.bridge.enabled && isWeb(tab) ? <SendToAssistants tab={tab!} /> : null
+}
+
+export function TidySection({ settings, tab }: { settings: FeatureSettings; tab?: chrome.tabs.Tab }) {
   const { tabs, refresh } = useOpenTabs()
-  const web = !!tab?.url && /^https?:/.test(tab.url)
-  const windowId = tab?.windowId
+  if (!settings.duplicates.enabled && !settings.staleTabs.enabled) return null
   return (
     <>
-      {settings.share.enabled && web && <CopyLink tab={tab!} share={settings.share} />}
-      {settings.bridge.enabled && web && <SendToAssistants tab={tab!} />}
-      {settings.duplicates.enabled && <div class="popup-card"><DuplicatesNow settings={settings.duplicates} windowId={windowId} tabs={tabs} refresh={refresh} /></div>}
+      {settings.duplicates.enabled && <div class="popup-card"><DuplicatesNow settings={settings.duplicates} windowId={tab?.windowId} tabs={tabs} refresh={refresh} /></div>}
       {settings.staleTabs.enabled && <div class="popup-card"><StaleNow settings={settings.staleTabs} tabs={tabs} refresh={refresh} /></div>}
-      {settings.sessions.enabled && (
-        <div class="popup-card">
-          <div class="popup-label" style="margin-top:0">Sessions</div>
-          <SaveWindowNow windowId={windowId} />
-          <RecentSessions windowId={windowId} />
-        </div>
-      )}
     </>
+  )
+}
+
+export function SessionsSection({ settings, tab }: { settings: FeatureSettings; tab?: chrome.tabs.Tab }) {
+  if (!settings.sessions.enabled) return null
+  return (
+    <div class="popup-card">
+      <div class="popup-label" style="margin-top:0">Sessions</div>
+      <SaveWindowNow windowId={tab?.windowId} />
+      <RecentSessions windowId={tab?.windowId} />
+    </div>
   )
 }

@@ -3,9 +3,9 @@
  * and is mirrored in localStorage, which the boot script reads synchronously before the first paint.
  */
 import { useEffect, useState } from 'preact/hooks'
-import { type Appearance, cssVariables, defaultAppearance, normalizeAppearance, resolveTheme } from '../lib/themes'
+import { APPEARANCE_KEY, type Appearance, cssVariables, defaultAppearance, normalizeAppearance, resolveTheme } from '../lib/themes'
 
-export const APPEARANCE_KEY = 'appearance'
+export { APPEARANCE_KEY }
 const CACHE_KEY = 'gambiarra:appearance'
 
 const systemDark = () => matchMedia('(prefers-color-scheme: dark)').matches

@@ -361,6 +361,22 @@ timer, and a worker that restarts more often than daily would never see it fire)
   asked) and pages that cannot be reopened are never touched.
 - **The popup's tools** (`PopupTools`) look at the tabs when the popup opens and ask the worker to act on a press: nothing is
   watched.
+- **Automatic backup** (`features/backup`, pure parts in `lib/backup.ts`). Removing an extension erases its storage, so the copy
+  that survives lives outside the browser. A daily alarm (only while on) builds the full export plus the sessions and writes it when its
+  fingerprint changed: as a `data:` download (the worker has no blob URLs; Chrome caps addresses at 2 MB) overwriting
+  `Downloads/Gambiarra/gambiarra-backup.json`, then erased from the downloads list (the file stays), and/or to the backup helper with
+  `runtime.sendNativeMessage`. The helper (`bridge/backup-host.mjs`) is a native host of its own, not `host.mjs`: starting the bridge's
+  host takes over the assistants' socket, so a one-shot backup through it would cut a running bridge off. It answers one message
+  (write, read in 256 K-character parts under the browser's 1 MB per message, info) and exits; there is no socket, so assistants
+  cannot reach it. `worthBackingUp` refuses an empty state (default settings, no groups, no sessions): a fresh install must never
+  overwrite the good copy. Restoring is the import path (`ui/Backup.tsx`, `applyImportPlan`): `keepBridge`, and sessions merged by id.
+  Both permissions are optional and shared with the bridge, so each side keeps what the other still uses (`releaseBackupPermissions`,
+  `releaseAccess`).
+- **The popup's layout** (`lib/popup-layout.ts`, key `popupLayout` in `storage.local`, chosen on the Appearance page) is an ordered
+  list of sections, each on or off, plus quick action ids, which are command center tool ids (`buildTools`) so there is one set of actions.
+  Normalizing appends sections a newer version adds, with their default, so they show up. The search section is `CommandSearch`, the
+  command center's component in popup mode: no results until something is typed, bookmarks and history read only once the box is used,
+  and it takes the focus only when it comes first. All of it lives in the popup page; the worker has no part in it.
 
 ### Tab rules
 
@@ -416,7 +432,7 @@ the worker draws the rest once it knows the result, in the tab the window shows 
 
 ## Command center
 
-`commandCenter` (`features/command-center`, page `src/ui/command.tsx`, matching in `lib/fuzzy.ts`, settings in the Search app) is a
+`commandCenter` (`features/command-center`, page `src/ui/command.tsx` around `CommandSearch.tsx`, matching in `lib/fuzzy.ts`, settings in the Search app) is a
 search box on a manifest command (`open-command-center`). The worker's only part is the `commands.onCommand` listener (trimmed while off,
 like `share`) and the `commandCenter:open` message (the popup's search button and "Try it"; the popup itself dies as soon as focus moves).
 

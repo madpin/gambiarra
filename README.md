@@ -33,6 +33,7 @@ Built for Chromium browsers (Chrome, Edge, Brave, Arc). A Firefox build is produ
 - [Search](#search)
 - [Page actions](#page-actions)
 - [Bookmarks organizer](#bookmarks-organizer)
+- [Automatic backup](#automatic-backup)
 - [Notifications and appearance](#notifications-and-appearance)
 - [The popup](#the-popup)
 - [Browser bridge for code assistants](#browser-bridge-for-code-assistants)
@@ -60,6 +61,11 @@ A welcome tour opens and walks through each tool, with a switch for everything.
 `chrome://extensions`. Your settings stay: the extension ID is fixed. To hear about new versions, switch on **Tell me about
 new versions** on the *What's new* page: once a day it checks GitHub, and a notification tells you when there is a newer one.
 
+> **Never press Remove to update.** Removing an extension makes the browser erase its data: your groups, settings and
+> sessions go with it. Replace the files and reload instead. To be safe anyway, switch on **Automatic backup** (*Import &
+> export*): once a day it keeps a copy outside the browser, in `Downloads/Gambiarra/gambiarra-backup.json` or through the
+> backup helper (`make install-host`), and after a reinstall the welcome tour offers to restore it.
+
 Everything works from the download except the **browser bridge** for code assistants, which needs a small helper on your
 computer. See [the bridge setup](#set-up-the-browser-bridge) under Develop.
 
@@ -84,7 +90,9 @@ computer. See [the bridge setup](#set-up-the-browser-bridge) under Develop.
 | **Tab count** | Shows how many tabs a group holds in its title, e.g. “News (3)”, in the style you choose. |
 
 The group manager has colored cards and pattern pills that show how many open tabs each pattern matches. It also has search,
-a URL tester, presets, suggestions from the tabs you have open, and drag and drop to reorder. You can import and export
+a URL tester, presets, suggested groups worked out from the tabs you have open (groups you made by hand, local pages,
+busy sections of a site, sites with several tabs), a guide to how patterns work, hints for patterns that probably miss
+what you meant (`*eve*` only looks at site names), and drag and drop to reorder. You can import and export
 group files, and files exported by the original [Auto-Group Tabs](https://github.com/madpin/auto-group-tabs) import
 unchanged. A guided hand-over finds that extension, imports its groups and can switch it off.
 
@@ -128,6 +136,15 @@ Finds **duplicate bookmarks**, **empty folders** and **links that are gone** (on
 intranet addresses are never checked). It also sorts loose bookmarks into folders named after your tab groups. Everything
 removed goes on a *Removed* list first, so you can put any of it back. It only runs when you ask.
 
+## Automatic backup
+
+The browser erases an extension's data when it is removed. **Automatic backup** (*Import & export*, off until you switch it
+on) keeps a copy outside the browser: once a day, when something changed, your groups, feature settings, appearance,
+toolbar popup and saved sessions go to `Downloads/Gambiarra/gambiarra-backup.json`, to the **backup helper** (the latest
+and one a day for two weeks in `~/.local/share/gambiarra/backups`; `make install-host` registers it), or both. Nothing is
+written while there is nothing to keep, so a fresh install never overwrites a good copy. After a reinstall, the welcome tour
+offers **Restore a backup**: pick the file, or read it back from the helper. What assistants may do is never in it.
+
 ## Notifications and appearance
 
 When Gambiarra does something for you (copies a link, runs a gesture, sends a page to your assistants), the page shows a
@@ -155,6 +172,11 @@ Click the toolbar button to:
 - **Close duplicates**, **put unused tabs away**, **save the window** as a session, or **reopen a saved one**.
 - **Send the page to your assistants**, with the text you selected and a note.
 - See what assistants did recently, and whether a new version is out.
+
+**You choose what it shows**, and in which order (Appearance, Toolbar popup, or *Customize* at the bottom of the popup):
+the command center's **search box**, **quick actions** you pick (copy the link, pin, duplicate, save the window…),
+**your tab groups** with their open tabs and a one-click Regroup, **feature switches**, and the sections above. Presets:
+*This page* (the default), *Search first*, *Tab groups* and *Minimal*.
 
 The settings are a small portal with a welcome tour. There are seven apps, one per kind of tool: *Tab groups*, *Tabs*,
 *Search*, *Page actions*, *Bookmarks*, *Assistants*, and *Import & export*, which also backs up and restores everything. A *What's new* page shows the changelog.

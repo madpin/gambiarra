@@ -46,7 +46,7 @@ const page = (id: string, title: string, hash: string, icon: IconName, keywords 
 })
 
 /** Features that can be switched from here: those that need no permission and no wizard */
-const switchable: FeatureId[] = ['autoGroup', 'groupsFirst', 'collapse', 'tabSort', 'tabCount', 'autoClose', 'tabRules', 'sessions', 'duplicates']
+export const switchable: FeatureId[] = ['autoGroup', 'groupsFirst', 'collapse', 'tabSort', 'tabCount', 'autoClose', 'tabRules', 'sessions', 'duplicates']
 
 const isWeb = (tab?: chrome.tabs.Tab) => !!tab?.url && /^https?:/.test(tab.url)
 
@@ -70,6 +70,7 @@ export function buildTools(ctx: ToolContext, sessions: readonly Session[] = []):
   tools.push(
     page('home', 'Settings', '#', 'home', 'options preferences home features'),
     page('appearance', 'Appearance', '#appearance', 'palette', 'theme dark light accent colors notifications'),
+    page('popup', 'Customize the toolbar popup', '#appearance?popup', 'palette', 'popup toolbar button layout sections quick actions'),
     page('changelog', "What's new", '#changelog', 'sparkles', 'changelog version updates release'),
     page('welcome', 'Tour', '#welcome', 'sparkles', 'welcome help introduction'),
     page('sessions', 'Saved sessions', '#tabs/sessions', 'history', 'sessions windows saved'),

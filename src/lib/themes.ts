@@ -4,6 +4,9 @@
  */
 import { type Notifications, defaultNotifications, normalizeNotifications } from './notify'
 
+/** Where the appearance is kept, in storage.local (per computer) */
+export const APPEARANCE_KEY = 'appearance'
+
 export const themeIds =['system', 'light', 'paper', 'dark', 'graphite', 'midnight'] as const
 export type ThemeId = (typeof themeIds)[number]
 export type ResolvedTheme = Exclude<ThemeId, 'system'>

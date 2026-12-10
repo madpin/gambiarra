@@ -2,6 +2,7 @@ import { type AccentId, type Appearance, type ThemeId, accentIds, accents, cssVa
 import { type NotifyPosition, type NotifyStyle, type Notifications, notifyDurations, notifyPositionLabels, notifyPositions, notifyStyleLabels, notifyStyles, toastSpec } from '../lib/notify'
 import { showToast } from '../features/shared/toast'
 import { Choice, PageHeader, Row, Section, Switch } from './kit'
+import { PopupSettings } from './PopupSettings'
 
 /** A screen, with a spot for each place the pill can go */
 function PositionPicker({ value, onChange }: { value: NotifyPosition; onChange: (p: NotifyPosition) => void }) {
@@ -69,7 +70,7 @@ export function AppearanceApp({ appearance, set }: { appearance: Appearance; set
   const previewTheme = (id: ThemeId): ResolvedTheme => (id === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : id)
   return (
     <>
-      <PageHeader icon="palette" title="Appearance" summary="Choose a theme, an accent color and how notifications look. They apply to these settings, the toolbar popup and the notifications pages show, and are kept on this computer." />
+      <PageHeader icon="palette" title="Appearance" summary="Choose a theme, an accent color, how notifications look, and what the toolbar popup shows. They apply to these settings, the toolbar popup and the notifications pages show, and are kept on this computer." />
       <Section title="Theme" description="System follows your computer's light and dark setting.">
         <div class="themes" role="radiogroup" aria-label="Theme">
           {themeIds.map(id => (
@@ -92,6 +93,7 @@ export function AppearanceApp({ appearance, set }: { appearance: Appearance; set
         </div>
       </Section>
       <NotificationSettings appearance={appearance} set={set} />
+      <PopupSettings />
     </>
   )
 }

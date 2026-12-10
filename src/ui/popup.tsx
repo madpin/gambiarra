@@ -1,4 +1,4 @@
-import { render } from 'preact'
+import { Fragment, render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import './styles.css'
 import { colors } from '../lib/colors'
@@ -9,12 +9,18 @@ import type { GroupConfiguration, GroupColor } from '../lib/types'
 import { colorHex, colorOn } from './colors'
 import { BRIDGE_LOG_KEY, loadBridgeLink, loadBridgeLog } from '../features/bridge/store'
 import { type BridgeLink, type LogEntry, explainLinkError } from '../lib/bridge'
-import { useGroups, useSettings } from './hooks'
+import { type Update, useGroups, useSettings } from './hooks'
 import { useAppearance } from './appearance'
 import { Icon } from './icons'
 import { Keys, Shortcut } from './Keys'
 import { Switch } from './kit'
-import { PopupTools } from './PopupTools'
+import { LinkSection, SendSection, SessionsSection, TidySection } from './PopupTools'
+import { GroupsSection, QuickActions, SwitchesSection } from './PopupSections'
+import { CommandSearch } from './CommandSearch'
+import { usePopupLayout } from './popupLayout'
+import type { PopupSectionId } from '../lib/popup-layout'
+import type { FeatureSettings } from '../core/settings'
+import type { SetGroups } from './Groups'
 import { ask } from './messages'
 import { useUpdateState } from './updates'
 
@@ -99,22 +105,15 @@ function SiteHeader({ tab, group }: { tab: chrome.tabs.Tab; group?: GroupConfigu
   )
 }
 
-function Popup() {
-  useAppearance()
-  const { groups, ready, set } = useGroups()
-  const { settings, ready: settingsReady, update } = useSettings()
-  const { update: available } = useUpdateState()
-  const tab = useTab()
+/** The page you are on, its group, and adding it to one (and switching auto-group on, while it is off) */
+function PageSection({ tab, tabLoaded, groups, set, settings, update, regroup }: { tab?: chrome.tabs.Tab; tabLoaded: boolean; groups: GroupConfiguration[]; set: SetGroups; settings: FeatureSettings; update: Update; regroup: boolean }) {
   const [scope, setScope] = useState(0)
   const [target, setTarget] = useState<string>()
   const [title, setTitle] = useState('')
   const [color, setColor] = useState<GroupColor>('blue')
   const [done, setDone] = useState<{ text: string; undo: GroupConfiguration[] }>()
   const [showAll, setShowAll] = useState(false)
-  const [tabLoaded, setTabLoaded] = useState(false)
-  useEffect(() => void (tab !== undefined && setTabLoaded(true)), [tab])
 
-  if (!ready || !settingsReady) return null
   const url = tab?.url
   const own = !!url && url.startsWith(chrome.runtime.getURL(''))
   const options = url && !own ? suggestPatterns(url) : []
@@ -141,15 +140,7 @@ function Popup() {
 
   const open = (hash: string) => chrome.tabs.create({ url: chrome.runtime.getURL(`options.html${hash}`) })
   return (
-    <div class="popup">
-      <div class="popup-top">
-        <span class="brand-mark" aria-hidden="true">G</span>
-        <b class="grow">Gambiarra</b>
-        {settings.commandCenter.enabled && <button class="icon quiet" aria-label="Command center" title="Command center: search tools, tabs, bookmarks and history" onClick={() => void ask('commandCenter:open').finally(() => window.close())}><Icon name="search" size={18} /></button>}
-        <button class="icon quiet" aria-label="Appearance" title="Appearance" onClick={() => open('#appearance')}><Icon name="palette" size={18} /></button>
-        <button onClick={() => chrome.runtime.openOptionsPage()}><Icon name="sliders" size={16} /> Settings</button>
-      </div>
-
+    <>
       {tabLoaded && tab?.url && !own && <SiteHeader tab={tab} group={current?.group} />}
 
       {!settings.autoGroup.enabled ? (
@@ -206,18 +197,69 @@ function Popup() {
         </>
       )}
 
-      {settings.autoGroup.enabled && (
+      {settings.autoGroup.enabled && regroup && (
         <div class="row popup-actions">
           <button onClick={() => chrome.runtime.sendMessage({ type: 'autoGroup:regroup' })} title="Put every open tab into the group it belongs to"><Icon name="layers" size={16} /> Regroup all tabs</button>
-          {settings.bridge.enabled && <BridgePill />}
         </div>
       )}
-      {!settings.autoGroup.enabled && settings.bridge.enabled && <div class="popup-actions"><BridgePill /></div>}
 
-      {tabLoaded && <PopupTools settings={settings} tab={tab} />}
+    </>
+  )
+}
 
-      <Recent />
+function Popup() {
+  useAppearance()
+  const { groups, ready, set } = useGroups()
+  const { settings, ready: settingsReady, update } = useSettings()
+  const { layout, ready: layoutReady } = usePopupLayout()
+  const { update: available } = useUpdateState()
+  const tab = useTab()
+  const [tabLoaded, setTabLoaded] = useState(false)
+  useEffect(() => void (tab !== undefined && setTabLoaded(true)), [tab])
+
+  if (!ready || !settingsReady || !layoutReady) return null
+  const open = (hash: string) => chrome.tabs.create({ url: chrome.runtime.getURL(`options.html${hash}`) })
+  const shown = layout.sections.filter(s => s.on).map(s => s.id)
+  const has = (id: PopupSectionId) => shown.includes(id)
+
+  const section = (id: PopupSectionId) => {
+    switch (id) {
+      case 'search':
+        // Waits for the tab, which it acts on; takes the focus only when it is the first thing in the popup
+        return tabLoaded && <CommandSearch mode="popup" close={() => window.close()} givenTab={tab?.id} autoFocus={shown[0] === 'search'} />
+      case 'page': return <PageSection tab={tab} tabLoaded={tabLoaded} groups={groups} set={set} settings={settings} update={update} regroup={!has('groups')} />
+      case 'groups': return <GroupsSection groups={groups} settings={settings} update={update} windowId={tab?.windowId} />
+      case 'actions': return tabLoaded && <QuickActions actions={layout.actions} settings={settings} tab={tab} />
+      case 'link': return tabLoaded && <LinkSection settings={settings} tab={tab} />
+      case 'assistants':
+        return settings.bridge.enabled && (
+          <>
+            <div class="popup-actions"><BridgePill /></div>
+            {tabLoaded && <SendSection settings={settings} tab={tab} />}
+            <Recent />
+          </>
+        )
+      case 'tidy': return tabLoaded && <TidySection settings={settings} tab={tab} />
+      case 'sessions': return tabLoaded && <SessionsSection settings={settings} tab={tab} />
+      case 'switches': return <SwitchesSection settings={settings} update={update} />
+    }
+  }
+
+  return (
+    <div class="popup">
+      <div class="popup-top">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <b class="grow">Gambiarra</b>
+        {settings.commandCenter.enabled && !has('search') && <button class="icon quiet" aria-label="Command center" title="Command center: search tools, tabs, bookmarks and history" onClick={() => void ask('commandCenter:open').finally(() => window.close())}><Icon name="search" size={18} /></button>}
+        <button class="icon quiet" aria-label="Appearance" title="Appearance" onClick={() => open('#appearance')}><Icon name="palette" size={18} /></button>
+        <button onClick={() => chrome.runtime.openOptionsPage()}><Icon name="sliders" size={16} /> Settings</button>
+      </div>
+
+      {shown.map(id => <Fragment key={id}>{section(id)}</Fragment>)}
+      {!shown.length && <p class="muted">Nothing is chosen for this popup. <a href="#" onClick={e => (e.preventDefault(), open('#appearance?popup'))}>Choose what it shows</a>.</p>}
+
       <div class="popup-foot">
+        <a href="#" onClick={e => (e.preventDefault(), open('#appearance?popup'))} title="Choose what this popup shows, and in which order">Customize</a>
         <a href="#" onClick={e => (e.preventDefault(), open('#welcome'))}>Tour</a>
         <a href="#" onClick={e => (e.preventDefault(), open('#assistants/activity'))}>Activity</a>
         <a href="#" onClick={e => (e.preventDefault(), open('#changelog'))} title="What's new">v{chrome.runtime.getManifest().version}</a>

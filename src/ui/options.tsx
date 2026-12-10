@@ -117,7 +117,7 @@ function App() {
         {page === 'actions' && <PageActionsApp settings={settings} update={update} toggle={toggle} />}
         {page === 'bookmarks' && <BookmarksApp settings={settings} toggle={toggle} groups={groups} />}
         {page === 'assistants' && <AssistantsApp settings={settings} update={update} toggle={toggle} tab={route.tab} setup={route.setup} logCount={logCount} />}
-        {page === 'import' && <ImportApp groups={groups} set={set} settings={settings} appearance={appearance} />}
+        {page === 'import' && <ImportApp groups={groups} set={set} settings={settings} appearance={appearance} update={update} toggle={toggle} />}
       </main>
       {dragging && <div class="drop-overlay" aria-hidden="true">Drop the groups file to import it</div>}
     </div>

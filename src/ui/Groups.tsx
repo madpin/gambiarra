@@ -3,10 +3,11 @@ import { colors } from '../lib/colors'
 import { newGroup } from '../lib/groups'
 import { sortDirections, sortModes } from '../lib/group-sort'
 import { compileGroups, findMatch, getPatternKind, isValidPattern, splitPatterns } from '../lib/match'
+import { type PatternHint, patternHint } from '../lib/pattern-guide'
 import { type TabMatches, countMatches, patternKey } from '../lib/tab-matches'
 import type { GroupConfiguration, GroupColor } from '../lib/types'
 import { colorHex, colorOn } from './colors'
-import { OpenTabSuggestions, Presets } from './GroupTools'
+import { OpenTabSuggestions, PatternGuide, Presets } from './GroupTools'
 import { Icon } from './icons'
 
 export type SetGroups = (groups: GroupConfiguration[], options?: { immediate?: boolean }) => void
@@ -66,8 +67,48 @@ function PatternPills({ group, matches, onChange }: { group: GroupConfiguration;
         />
       </div>
       {invalid && <div class="err small">Not a valid pattern: {splitInput(text).filter(p => !isValidPattern(p)).join(', ')}</div>}
+      <PatternHintNotice typed={invalid ? '' : text} matchers={group.matchers} onUse={alt => (text.trim() ? setText(alt) : onChange([...group.matchers, alt]))} />
     </div>
   )
+}
+
+/**
+ * Explains a pattern that probably does not do what its author thinks (like *eve*, which only looks
+ * at site names): the one being typed, or else the first one in the group, until an alternative is added
+ */
+function PatternHintNotice({ typed, matchers, onUse }: { typed: string; matchers: string[]; onUse: (pattern: string) => void }) {
+  const typedOne = splitInput(typed)
+  const candidates = typedOne.length ? (typedOne.length === 1 ? typedOne : []) : matchers
+  let found: { pattern: string; hint: PatternHint } | undefined
+  for (const pattern of candidates) {
+    const hint = patternHint(pattern)
+    if (hint && !hint.alternatives.some(a => matchers.includes(a))) {
+      found = { pattern, hint }
+      break
+    }
+  }
+  if (!found) return null
+  const typing = typedOne.length > 0
+  return (
+    <div class="notice small pattern-hint" role="status">
+      <div><code>{found.pattern}</code>: {found.hint.message}</div>
+      <div class="chips">
+        {found.hint.alternatives.map(alt => (
+          // mousedown would blur the input and add what is typed before the click lands
+          <button key={alt} class="chip-button" onMouseDown={e => e.preventDefault()} onClick={() => onUse(alt)}>
+            {typing ? 'Use' : 'Add'} <code>{alt}</code>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Unfold the pattern guide at the bottom of the page and bring it into view */
+function openPatternGuide() {
+  const toggle = document.querySelector<HTMLButtonElement>('[aria-controls="gambiarra:section:groups-pattern-guide-body"]')
+  if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click()
+  toggle?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 /** Regular expressions may contain commas and spaces: only split the rest */
@@ -188,7 +229,7 @@ export function Groups({ groups, set, enabled, search = '' }: { groups: GroupCon
         )}
       </div>
       {!enabled && <p class="notice warn">Auto-group is off, so these groups are not applied to your tabs yet.</p>}
-      <p class="muted small">Groups are checked from first to last, the first match wins. Drag the handle to change the priority.</p>
+      <p class="muted small">Groups are checked from first to last, the first match wins. Drag the handle to change the priority. New to patterns? See <button type="button" class="text-button" onClick={openPatternGuide}>How patterns work</button> below.</p>
 
       {!groups.length && (
         <div class="card empty">
@@ -206,6 +247,7 @@ export function Groups({ groups, set, enabled, search = '' }: { groups: GroupCon
 
       <OpenTabSuggestions groups={groups} set={set} />
       <Presets groups={groups} set={set} />
+      <PatternGuide />
     </>
   )
 }

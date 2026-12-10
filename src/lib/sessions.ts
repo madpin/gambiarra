@@ -91,6 +91,9 @@ export function normalizeSessions(raw: unknown): Session[] {
 
 /** Adds a session at the front. A full list drops its oldest sessions, never the new one. */
 export const addSession = (list: readonly Session[], session: Session): Session[] => [session, ...list.filter(s => s.id !== session.id)].slice(0, MAX_SESSIONS)
+/** Sessions from a backup added to the ones here: same id keeps the one here, newest first, within MAX_SESSIONS */
+export const mergeSessions = (existing: readonly Session[], incoming: readonly Session[]): Session[] =>
+  [...existing, ...incoming.filter(s => !existing.some(e => e.id === s.id))].sort((a, b) => b.savedAt - a.savedAt).slice(0, MAX_SESSIONS)
 export const removeSession = (list: readonly Session[], id: string): Session[] => list.filter(s => s.id !== id)
 export const renameSession = (list: readonly Session[], id: string, name: string): Session[] => {
   const clean = name.trim().slice(0, 100)

@@ -1,7 +1,7 @@
 import type { FeatureId, FeatureSettings } from '../core/settings'
 import { loadSettings, saveSettings } from '../core/store'
 import { loadBridgeConfig } from '../features/bridge/store'
-import { permissionsFor } from '../lib/bridge'
+import { NATIVE_PERMISSION, permissionsFor } from '../lib/bridge'
 import { useBridgeToggle } from './Bridge'
 import type { Update } from './hooks'
 
@@ -17,6 +17,18 @@ async function bridgeNeedsNotifications() {
 
 async function bridgeNeedsBookmarks() {
   return permissionsFor((await loadBridgeConfig()).capabilities).permissions.includes('bookmarks')
+}
+
+/** The permissions the backup needs for the places it writes to */
+export const backupPermissions = (b: FeatureSettings['backup']) =>
+  [...(b.toDownloads ? ['downloads'] : []), ...(b.toHelper ? [NATIVE_PERMISSION] : [])] as chrome.runtime.ManifestPermission[]
+
+/** Gives back what the backup no longer needs, unless the bridge does (its capabilities, or its helper while it is set up) */
+export async function releaseBackupPermissions(permissions: string[]) {
+  const config = await loadBridgeConfig()
+  const bridge = permissionsFor(config.capabilities).permissions
+  const give = permissions.filter(p => !bridge.includes(p) && !(p === NATIVE_PERMISSION && config.capabilities.length))
+  if (give.length) await chrome.permissions.remove({ permissions: give as chrome.runtime.ManifestPermission[] }).catch(() => {})
 }
 
 /** The on/off handlers: a few features need a permission or a wizard before they can be switched on */
@@ -74,6 +86,19 @@ export function useToggles(_settings: FeatureSettings, update: Update): Toggle {
       }
       await update(id, { enabled } as never)
       if (!enabled && !(await bridgeNeedsNotifications())) await chrome.permissions.remove({ permissions: ['notifications'] }).catch(() => {})
+      return
+    }
+    // The backup writes a file (downloads) and/or talks to its helper (nativeMessaging): asked for when it is switched on,
+    // given back when it is off unless the bridge still uses them
+    if (id === 'backup') {
+      const current = await loadSettings()
+      const wanted = backupPermissions(current.backup)
+      if (enabled && wanted.length && !(await chrome.permissions.request({ permissions: wanted }))) {
+        input.checked = false
+        return
+      }
+      await update(id, { enabled } as never)
+      if (!enabled) await releaseBackupPermissions(wanted)
       return
     }
     // Unused tabs are saved to a session before they close, and Sessions is where they are opened again: switch both on

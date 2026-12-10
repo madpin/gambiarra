@@ -6,6 +6,7 @@ import { useState } from 'preact/hooks'
 import type { FeatureSettings } from '../core/settings'
 import type { GroupConfiguration } from '../lib/types'
 import { BridgeSetupEmbedded } from './Bridge'
+import { RestoreCard } from './Backup'
 import { Icon } from './icons'
 import { features } from './features'
 import { Shortcut } from './Keys'
@@ -22,6 +23,8 @@ export const WELCOME_KEY = 'welcomeSeen'
 export function Welcome({ settings, update, toggle, groups, set }: { settings: FeatureSettings; update: Update; toggle: Toggle; groups: GroupConfiguration[]; set: SetGroups }) {
   const [step, setStep] = useState(0)
   const [bridgeOpen, setBridgeOpen] = useState(false)
+  // No groups when the tour opens: probably a reinstall, so offer the backup (decided once, so the result stays in view)
+  const [offerRestore] = useState(() => !groups.length)
   const row = (id: Parameters<Toggle>[0]) => {
     const f = feature(id)
     return (
@@ -38,6 +41,7 @@ export function Welcome({ settings, update, toggle, groups, set }: { settings: F
       title: 'Welcome to Gambiarra',
       body: (
         <>
+          {offerRestore && <RestoreCard groups={groups} set={set} />}
           <p class="lead">Gambiarra is a small set of tools for your browser. This tour takes about two minutes and explains what each tool does, so you can switch on only what you want.</p>
           <ul class="points">
             <li><b>Everything is off until you switch it on.</b> Nothing happens to your tabs before that.</li>

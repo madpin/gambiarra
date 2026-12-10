@@ -3,15 +3,17 @@
  * A file dropped anywhere on the settings lands here.
  */
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { loadSettings, saveSettings } from '../core/store'
 import type { FeatureSettings } from '../core/settings'
-import { keepBridge, snapshot } from '../lib/config'
+import { snapshot } from '../lib/config'
 import type { Appearance } from '../lib/themes'
 import { exportSteps, originalFlavor, pickOriginal } from '../lib/suggest'
 import { type ImportMode, exportFileName, planImport } from '../lib/transfer'
 import type { GroupConfiguration } from '../lib/types'
 import type { SetGroups } from './Groups'
-import { saveAppearance } from './appearance'
+import { loadPopupLayout } from './popupLayout'
+import { BackupSettings, RestoreCard, applyImportPlan } from './Backup'
+import type { Update } from './hooks'
+import type { Toggle } from './toggles'
 import { Icon } from './icons'
 import { Choice, PageHeader, Row, Section } from './kit'
 
@@ -47,7 +49,7 @@ function DropZone({ onFile }: { onFile: (file: File) => void }) {
       <div class="muted">or</div>
       <button class="primary" onClick={() => input.current?.click()}>Choose a file…</button>
       <input ref={input} type="file" accept="application/json,.json" aria-label="Configuration file" hidden onChange={e => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) onFile(f) }} />
-      <div class="muted small">Full exports from Gambiarra (groups, settings, appearance) or groups files from Auto-Group Tabs (either version). You can also drop a file anywhere in these settings.</div>
+      <div class="muted small">Full exports from Gambiarra (groups, settings, appearance, toolbar popup) or groups files from Auto-Group Tabs (either version). You can also drop a file anywhere in these settings.</div>
     </div>
   )
 }
@@ -112,21 +114,11 @@ function Handover() {
   )
 }
 
-export function ImportApp({ groups, set, settings, appearance }: { groups: GroupConfiguration[]; set: SetGroups; settings: FeatureSettings; appearance: Appearance }) {
+export function ImportApp({ groups, set, settings, appearance, update, toggle }: { groups: GroupConfiguration[]; set: SetGroups; settings: FeatureSettings; appearance: Appearance; update: Update; toggle: Toggle }) {
   const [mode, setMode] = useState<ImportMode>('merge')
   const [result, setResult] = useState<{ ok: boolean; text: string }>()
 
-  const importFile = async (file: File) => {
-    const plan = planImport(await file.text(), groups, mode)
-    if (!plan.ok) return setResult({ ok: false, text: plan.error })
-    set(plan.groups, { immediate: true })
-    // The bridge switch stays as it is here: a file must never turn assistants on or off
-    if (plan.settings) await saveSettings(keepBridge(plan.settings, await loadSettings()))
-    if (plan.appearance) await saveAppearance(plan.appearance)
-    const groupsText = mode === 'replace' ? `Replaced your groups with the ${plan.total} from “${file.name}”.` : `Imported ${plan.total} groups from “${file.name}”: ${plan.added} added, ${plan.merged} merged into existing ones.`
-    const rest = [plan.settings && 'feature settings', plan.appearance && 'appearance'].filter(Boolean).join(' and ')
-    setResult({ ok: true, text: rest ? `${groupsText} Also applied the ${rest}. The browser bridge was left as it is, and features that need a permission may still ask for it.` : groupsText })
-  }
+  const importFile = async (file: File) => setResult(await applyImportPlan(planImport(await file.text(), groups, mode), set, mode, `“${file.name}”`))
   // A file dropped on another page
   useEffect(() => {
     const take = () => {
@@ -139,8 +131,8 @@ export function ImportApp({ groups, set, settings, appearance }: { groups: Group
     return () => removeEventListener(FILE_EVENT, take)
   })
 
-  const exportFile = () => {
-    const file = snapshot(chrome.runtime.getManifest().version, settings, groups, appearance)
+  const exportFile = async () => {
+    const file = { ...snapshot(chrome.runtime.getManifest().version, settings, groups, appearance), popup: await loadPopupLayout() }
     const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }))
     Object.assign(document.createElement('a'), { href: url, download: exportFileName() }).click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
@@ -148,7 +140,7 @@ export function ImportApp({ groups, set, settings, appearance }: { groups: Group
 
   return (
     <>
-      <PageHeader icon="download" title="Import & export" summary="Bring your groups over, or take a backup of everything: groups, feature settings and appearance." />
+      <PageHeader icon="download" title="Import & export" summary="Bring your groups over, or take a backup of everything: groups, feature settings, appearance and the toolbar popup." />
       <Section id="import-files" title="Import">
         <Row title="When a group already exists" description={mode === 'merge' ? 'Groups with the same name and color are combined; the rest are added to yours.' : 'Your current groups are removed and replaced by the file.'}>
           <Choice label="Import mode" value={mode} onChange={setMode} options={[{ value: 'merge', label: 'Merge' }, { value: 'replace', label: 'Replace' }]} />
@@ -157,8 +149,10 @@ export function ImportApp({ groups, set, settings, appearance }: { groups: Group
         <div class={`status ${result?.ok ? 'ok' : 'err'}`} role="status">{result?.text}</div>
         {result?.ok && <a class="button" href="#groups">See your groups →</a>}
       </Section>
+      <RestoreCard groups={groups} set={set} title="Restore a backup" />
+      <BackupSettings settings={settings} update={update} toggle={toggle} />
       <Handover />
-      <Section id="import-export" title="Export" description="Everything you configured, in one file: the groups, every feature's settings and the appearance. Not included: what assistants may do (the browser bridge), which stays on each computer.">
+      <Section id="import-export" title="Export" description="Everything you configured, in one file: the groups, every feature's settings, the appearance and the toolbar popup. Not included: what assistants may do (the browser bridge), which stays on each computer.">
         <Row title={`${groups.length} ${groups.length === 1 ? 'group' : 'groups'}, all settings`} description="Importing the file back, here or on another computer, restores it. Tools that only read a list of groups (Auto-Group Tabs) need the groups alone: import its file, not this one."><button onClick={exportFile}>Download .json</button></Row>
       </Section>
     </>

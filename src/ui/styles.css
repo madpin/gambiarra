@@ -376,8 +376,8 @@ ul.tight { margin: 0; padding-left: 18px; }
 .update-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Command center */
-body:has(.cc) { background: var(--card); overflow: hidden; }
-.cc { display: flex; flex-direction: column; height: 100vh; }
+body:has(.cc-full) { background: var(--card); overflow: hidden; }
+.cc { display: flex; flex-direction: column; } .cc-full { height: 100vh; }
 .cc-search { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .cc-search input { flex: 1; border: 0; background: transparent; font-size: 19px; padding: 6px 0; outline: 0; color: var(--fg); }
 .cc-status { padding: 8px 18px; border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -396,3 +396,42 @@ body:has(.cc) { background: var(--card); overflow: hidden; }
 .cc-empty { padding: 14px 10px; }
 .cc-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 18px; border-top: 1px solid var(--line); }
 .cc-foot kbd { padding: 0 5px; }
+
+/* Suggested groups and the pattern guide (Tab groups) */
+.suggestions { display: grid; gap: 8px; margin-top: 12px; }
+.suggestion { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; background: color-mix(in srgb, var(--g) 6%, var(--card)); }
+.suggestion .gdot { width: 18px; height: 18px; border-width: 2px; }
+.suggestion-text { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.suggestion-text code { margin-right: 6px; overflow-wrap: anywhere; }
+.pattern-hint { margin: 10px 0 0; display: grid; gap: 4px; }
+.pattern-hint .chips { margin-top: 4px; }
+.text-button { border: 0; background: transparent; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+table.guide { border-collapse: collapse; width: 100%; font-size: 15px; }
+table.guide th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 16px 6px 0; }
+table.guide td { padding: 10px 16px 10px 0; vertical-align: top; border-top: 1px solid var(--line); }
+table.guide td:first-child { white-space: nowrap; }
+table.guide .small { margin-top: 4px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* The command center's search inside the toolbar popup */
+.cc-inline { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 12px; overflow: hidden; }
+.popup label.cc-search { display: flex; margin-top: 0; }
+.cc-inline .cc-search { padding: 4px 12px; border-bottom: 0; }
+.cc-inline .cc-search input { min-width: 0; border: 0; padding: 8px 0; }
+.cc-inline .cc-search input { font-size: 16px; }
+.cc-inline:has(.cc-row, .cc-empty, .cc-status) .cc-search { border-bottom: 1px solid var(--line); }
+.cc-inline .cc-results { max-height: 300px; padding: 0 4px; }
+.cc-inline .cc-results:empty { display: none; }
+.cc-inline .cc-section { padding-top: 8px; }
+
+/* Toolbar popup sections */
+.popup-groups { display: grid; gap: 2px; margin-top: 6px; }
+.popup-group { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: var(--radius-sm); border: 0; background: transparent; text-align: left; width: 100%; color: var(--fg); font: inherit; }
+.popup-group:hover:not(:disabled) { background: var(--accent-soft); }
+.popup-group .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.popup-group .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popup-actions-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.popup-switches { display: grid; gap: 4px; }
+.popup-switches .row { justify-content: space-between; }
+.popup-head-row { display: flex; align-items: center; gap: 8px; }
+.popup-head-row .popup-label { margin: 0; flex: 1; }
+.popup-action-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px; }

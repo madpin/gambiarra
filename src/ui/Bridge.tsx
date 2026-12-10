@@ -69,6 +69,9 @@ async function releaseAccess(removed: CapabilityId[], kept: CapabilityId[]) {
   if (settings.bookmarks.enabled) keep.permissions.push('bookmarks')
   // The command center searches bookmarks and history, and the web
   if (settings.commandCenter.enabled) keep.permissions.push('bookmarks', 'history', 'search')
+  // The automatic backup writes a file, and talks to its own helper
+  if (settings.backup.enabled && settings.backup.toDownloads) keep.permissions.push('downloads')
+  if (settings.backup.enabled && settings.backup.toHelper) keep.permissions.push(NATIVE_PERMISSION)
   const origins = drop.origins.filter(o => !keep.origins.includes(o))
   if (permissions.length || origins.length) await chrome.permissions.remove({ permissions: permissions as chrome.runtime.ManifestPermission[], origins }).catch(() => {})
 }
