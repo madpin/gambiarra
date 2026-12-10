@@ -5,6 +5,28 @@ and the project follows [Semantic Versioning](https://semver.org/) once it has a
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-10
+
+### Added
+- **The command center opens over the page you are on**, in a dimmed overlay, instead of a separate window. Clicking outside it, Escape or the shortcut again closes it. On pages no extension may draw on (browser pages, the new tab page, the Web Store) it still opens in a small window, and **Search**, "Where it opens" lets you keep the window everywhere.
+- **Command center settings** (the new Search page): choose what it searches (tools and apps, open tabs, bookmarks, history), how far back history goes (7, 30 or 90 days, or a year), and whether it offers a web search. "Open the command center" there tries it out, and its own footer links to these settings.
+
+### Changed
+- **The settings are organized by kind of tool**, one page each: **Tab groups** (groups, and how they behave), **Tabs** (Tidy up, Sessions, and Rules: tab rules and auto-close, which used to be in Page helpers), **Search** (the command center), **Page actions** (share shortcut and compass gestures), Bookmarks, Assistants, and Import & export. Page helpers is gone, and Sessions and Tidy up moved from Tab groups to Tabs. Old links and bookmarks to settings pages still land in the right place.
+
+### Fixed
+- Keys written in the changelog (like <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>K</kbd>) show as keys on the What's new page instead of as raw `<kbd>` text.
+
+## [0.10.1] - 2026-12-10
+
+### Fixed
+- Page helpers: the Command center's note under its switch is padded like the other settings, instead of running to the edge of the card.
+
+## [0.10.0] - 2026-12-10
+
+### Added
+- **Command center** (Search; off by default): <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>K</kbd> opens a search box over the window you are in (change the key at `chrome://extensions/shortcuts`; the popup has a search button too). Searching is what it does by default, and the results always come in the same order: Gambiarra's tools and apps first (open any app or settings page, switch a feature on or off, regroup tabs, close duplicates, save the window, put unused tabs away, open a saved session, reload, pin, mute, duplicate or close the tab you came from, copy its link), then open tabs, bookmarks and history (the last 90 days). The search is fuzzy: words in any order, initials (“tg” for Tab groups), letters with gaps (“gthb”), and words of four letters or more are found even with a typo (“gihtub”, “bokmarks”). A page appears once, as its open tab if it has one, and Enter shows that tab instead of opening it again. Typing an address opens it; anything else can go to your default search engine. ↑ ↓ choose, Enter opens, Escape closes, and the window closes itself when you click elsewhere. It asks to read your bookmarks and history when you switch it on, reads them only while it is open, and gives the permissions back when you switch it off.
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

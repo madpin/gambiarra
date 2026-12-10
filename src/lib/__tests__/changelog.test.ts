@@ -62,6 +62,10 @@ describe('inlineTokens', () => {
       { type: 'text', text: ' ' }, { type: 'link', text: 'd', href: 'https://e.test/x' }, { type: 'text', text: ' f' },
     ])
   })
+  it('shows keys written as <kbd>, and no other HTML', () => {
+    expect(inlineTokens('<kbd>⌥</kbd> <kbd>K</kbd>')).toEqual([{ type: 'key', text: '⌥' }, { type: 'text', text: ' ' }, { type: 'key', text: 'K' }])
+    expect(inlineTokens('<b>x</b> <kbd><i>y</i></kbd>').every(t => t.type === 'text')).toBe(true)
+  })
   it('never turns a javascript: address into a link', () => {
     expect(inlineTokens('[x](javascript:alert(1))').every(t => t.type === 'text')).toBe(true)
   })

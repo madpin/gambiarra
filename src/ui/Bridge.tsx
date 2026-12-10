@@ -67,6 +67,8 @@ async function releaseAccess(removed: CapabilityId[], kept: CapabilityId[]) {
   // The compass gestures keep needing access to all sites, and the bookmarks organizer the bookmarks
   if (settings.gestures.enabled) keep.origins.push('<all_urls>')
   if (settings.bookmarks.enabled) keep.permissions.push('bookmarks')
+  // The command center searches bookmarks and history, and the web
+  if (settings.commandCenter.enabled) keep.permissions.push('bookmarks', 'history', 'search')
   const origins = drop.origins.filter(o => !keep.origins.includes(o))
   if (permissions.length || origins.length) await chrome.permissions.remove({ permissions: permissions as chrome.runtime.ManifestPermission[], origins }).catch(() => {})
 }

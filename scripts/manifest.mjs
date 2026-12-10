@@ -39,10 +39,15 @@ export function manifest(target, { full = false, test = false } = {}) {
     // doesn't warn about it: clipboardWrite (share shortcut), bookmarks (the bookmarks
     // organizer, and the bridge's bookmarks capability), and the browser bridge's capabilities.
     // nativeMessaging: starts the bridge's helper, asked for when the bridge is set up. notifications (in bridgePermissions):
-    // also "tell me about new versions", which needs no host permission (GitHub's API answers any origin)
+    // also "tell me about new versions", which needs no host permission (GitHub's API answers any origin).
+    // bookmarks, history and search (in bridgePermissions): also the command center, which searches them and the web
     optional_permissions: ['clipboardWrite', 'nativeMessaging', ...bridgePermissions],
     // Only the cookies capability needs it, and only when it is switched on
     optional_host_permissions: ['<all_urls>'],
+    // The command center is drawn over the page in a frame of this page. use_dynamic_url: only reachable at an address that
+    // changes every browser session (what runtime.getURL gives), so sites cannot probe for the extension with a fixed one.
+    // It also shows nothing in a frame without the one-time key the worker puts in its address (src/ui/command.tsx)
+    web_accessible_resources: [{ resources: ['command.html'], matches: ['<all_urls>'], use_dynamic_url: true }],
     commands: {
       'open-settings': {
         description: 'Open the Gambiarra settings',
@@ -51,6 +56,11 @@ export function manifest(target, { full = false, test = false } = {}) {
       'share-page': {
         description: 'Copy a clean link to the current page',
         suggested_key: { default: 'Alt+Shift+S', mac: 'Alt+Shift+S' },
+      },
+      // Opens the command center (only while it is switched on)
+      'open-command-center': {
+        description: 'Open the command center: search tools, tabs, bookmarks and history',
+        suggested_key: { default: 'Alt+Shift+K', mac: 'Alt+Shift+K' },
       },
       // No key by default (Chrome allows only four suggested ones): the user picks one at chrome://extensions/shortcuts
       'send-to-assistants': {
@@ -63,13 +73,13 @@ export function manifest(target, { full = false, test = false } = {}) {
   // given the one host the tests use, and the optional permissions they need. Never part of what is installed or zipped.
   if (test) {
     base.host_permissions = ['http://127.0.0.1/*']
-    base.permissions = [...base.permissions, 'nativeMessaging', 'bookmarks', 'notifications']
+    base.permissions = [...base.permissions, 'nativeMessaging', 'bookmarks', 'notifications', 'history', 'search']
   }
 
   if (target === 'gecko') {
     return {
       ...base,
-      optional_permissions: ['clipboardWrite', 'bookmarks', 'notifications'],
+      optional_permissions: ['clipboardWrite', 'bookmarks', 'notifications', 'history', 'search'],
       optional_host_permissions: undefined,
       background: { scripts: ['background.js'] },
       browser_specific_settings: {

@@ -6,7 +6,9 @@ import { AssistantsApp } from './AssistantsApp'
 import { BookmarksApp } from './BookmarksApp'
 import { ChangelogApp } from './ChangelogApp'
 import { useUpdateState } from './updates'
-import { HelpersApp } from './HelpersApp'
+import { PageActionsApp } from './PageActionsApp'
+import { SearchApp } from './SearchApp'
+import { TabsApp } from './TabsApp'
 import { Home } from './Home'
 import { ImportApp, queueImportFile } from './ImportApp'
 import { TabGroupsApp } from './TabGroupsApp'
@@ -110,7 +112,9 @@ function App() {
         {page === 'changelog' && <ChangelogApp version={news.version} settings={settings} toggle={toggle} />}
         {page === 'welcome' && <Welcome settings={settings} update={update} toggle={toggle} groups={groups} set={set} />}
         {page === 'groups' && <TabGroupsApp settings={settings} update={update} toggle={toggle} tab={route.tab} groups={groups} set={set} />}
-        {page === 'helpers' && <HelpersApp settings={settings} update={update} toggle={toggle} />}
+        {page === 'tabs' && <TabsApp settings={settings} update={update} toggle={toggle} tab={route.tab} />}
+        {page === 'search' && <SearchApp settings={settings} update={update} toggle={toggle} />}
+        {page === 'actions' && <PageActionsApp settings={settings} update={update} toggle={toggle} />}
         {page === 'bookmarks' && <BookmarksApp settings={settings} toggle={toggle} groups={groups} />}
         {page === 'assistants' && <AssistantsApp settings={settings} update={update} toggle={toggle} tab={route.tab} setup={route.setup} logCount={logCount} />}
         {page === 'import' && <ImportApp groups={groups} set={set} settings={settings} appearance={appearance} />}

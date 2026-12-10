@@ -24,6 +24,9 @@ export type CloseRule = {
   delaySeconds: number
 }
 
+/** How far back the command center searches history, in days */
+export const historyDayChoices = [7, 30, 90, 365]
+
 export const MIN_COLLAPSE_DELAY_SECONDS = 30
 export const MAX_COLLAPSE_DELAY_SECONDS = 24 * 60 * 60
 
@@ -61,6 +64,21 @@ export type FeatureSettings = {
   bookmarks: { enabled: boolean }
   /** Once a day, asks GitHub for the latest release and tells you when there is a newer version (needs the notifications permission) */
   updateCheck: { enabled: boolean }
+  /** A search box on a shortcut: Gambiarra's tools and apps, open tabs, bookmarks and history (needs the bookmarks and history permissions) */
+  commandCenter: {
+    enabled: boolean
+    /** Over the page you are on (an overlay), instead of a small window of its own */
+    inPage: boolean
+    /** What it searches */
+    tools: boolean
+    tabs: boolean
+    bookmarks: boolean
+    history: boolean
+    /** Offer to send what was typed to the default search engine */
+    web: boolean
+    /** How far back history goes */
+    historyDays: number
+  }
   /**
    * Lets a local code assistant drive the browser. Only the on/off switch is a
    * synced setting; the capabilities are per device (storage.local),
@@ -86,6 +104,7 @@ export const featureIds = [
   'staleTabs',
   'bookmarks',
   'updateCheck',
+  'commandCenter',
   'bridge',
 ] as const satisfies readonly FeatureId[]
 
@@ -122,6 +141,7 @@ export const defaultSettings = (): FeatureSettings => ({
   staleTabs: { enabled: false, days: DEFAULT_STALE_DAYS, skipGrouped: true, autoClose: false },
   bookmarks: { enabled: false },
   updateCheck: { enabled: false },
+  commandCenter: { enabled: false, inPage: true, tools: true, tabs: true, bookmarks: true, history: true, web: true, historyDays: 90 },
   bridge: { enabled: false },
 })
 
@@ -171,6 +191,7 @@ export function normalizeSettings(raw: unknown): FeatureSettings {
   const duplicates = section('duplicates')
   const staleTabs = section('staleTabs')
   const tabRules = section('tabRules')
+  const commandCenter = section('commandCenter')
 
   return {
     autoGroup: { enabled: bool(section('autoGroup'), 'enabled', d.autoGroup.enabled) },
@@ -220,6 +241,16 @@ export function normalizeSettings(raw: unknown): FeatureSettings {
     },
     bookmarks: { enabled: bool(section('bookmarks'), 'enabled', d.bookmarks.enabled) },
     updateCheck: { enabled: bool(section('updateCheck'), 'enabled', d.updateCheck.enabled) },
+    commandCenter: {
+      enabled: bool(commandCenter, 'enabled', d.commandCenter.enabled),
+      inPage: bool(commandCenter, 'inPage', d.commandCenter.inPage),
+      tools: bool(commandCenter, 'tools', d.commandCenter.tools),
+      tabs: bool(commandCenter, 'tabs', d.commandCenter.tabs),
+      bookmarks: bool(commandCenter, 'bookmarks', d.commandCenter.bookmarks),
+      history: bool(commandCenter, 'history', d.commandCenter.history),
+      web: bool(commandCenter, 'web', d.commandCenter.web),
+      historyDays: historyDayChoices.includes(Number(commandCenter.historyDays)) ? Number(commandCenter.historyDays) : d.commandCenter.historyDays,
+    },
     bridge: { enabled: bool(section('bridge'), 'enabled', d.bridge.enabled) },
   }
 }

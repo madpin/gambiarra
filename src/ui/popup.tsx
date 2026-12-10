@@ -15,6 +15,7 @@ import { Icon } from './icons'
 import { Keys, Shortcut } from './Keys'
 import { Switch } from './kit'
 import { PopupTools } from './PopupTools'
+import { ask } from './messages'
 import { useUpdateState } from './updates'
 
 const NEW = '__new__'
@@ -144,6 +145,7 @@ function Popup() {
       <div class="popup-top">
         <span class="brand-mark" aria-hidden="true">G</span>
         <b class="grow">Gambiarra</b>
+        {settings.commandCenter.enabled && <button class="icon quiet" aria-label="Command center" title="Command center: search tools, tabs, bookmarks and history" onClick={() => void ask('commandCenter:open').finally(() => window.close())}><Icon name="search" size={18} /></button>}
         <button class="icon quiet" aria-label="Appearance" title="Appearance" onClick={() => open('#appearance')}><Icon name="palette" size={18} /></button>
         <button onClick={() => chrome.runtime.openOptionsPage()}><Icon name="sliders" size={16} /> Settings</button>
       </div>

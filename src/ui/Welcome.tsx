@@ -44,7 +44,7 @@ export function Welcome({ settings, update, toggle, groups, set }: { settings: F
             <li><b>A tool that is off costs nothing.</b> It does not listen, wake the browser or run in the background.</li>
             <li><b>You are always in control.</b> Every tool has its own settings, and you can come back to this tour from the home page.</li>
           </ul>
-          <p class="muted">Four kinds of tools: <b>Tab groups</b> (sort tabs into colored groups), <b>Page helpers</b> (small helpers for single pages), <b>Bookmarks</b> (tidy them up) and <b>Assistants</b> (let code assistants like Claude Code work with your browser).</p>
+          <p class="muted">Each kind of tool has its own page: <b>Tab groups</b> (sort tabs into colored groups), <b>Tabs</b> (fewer open tabs, sessions, rules for sites), <b>Search</b> (one box for tools, tabs, bookmarks and history), <b>Page actions</b> (share links, gestures), <b>Bookmarks</b> (tidy them up) and <b>Assistants</b> (let code assistants like Claude Code work with your browser).</p>
         </>
       ),
     },
@@ -85,10 +85,10 @@ export function Welcome({ settings, update, toggle, groups, set }: { settings: F
       ),
     },
     {
-      title: 'Page helpers',
+      title: 'Tabs, search and page actions',
       body: (
         <>
-          <p>Small helpers that work on single pages.</p>
+          <p>Rules for what a site's pages do when they open, and a shortcut to share a clean link. More in <b>Tabs</b>, <b>Search</b> (the command center) and <b>Page actions</b>.</p>
           <Section>{row('autoClose')}{row('tabRules')}{row('share')}</Section>
           <p class="muted">Switching on the share shortcut asks the browser for permission to copy to your clipboard; auto-close and tab rules only ever act on the sites you list.</p>
         </>

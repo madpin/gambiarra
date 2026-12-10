@@ -8,6 +8,7 @@ import { autoGroup } from './features/auto-group'
 import { bookmarks } from './features/bookmarks'
 import { bridge } from './features/bridge'
 import { collapse } from './features/collapse'
+import { commandCenter } from './features/command-center'
 import { duplicates } from './features/duplicates'
 import { gestures } from './features/gestures'
 import { groupsFirst } from './features/groups-first'
@@ -19,7 +20,7 @@ import { tabRules } from './features/tab-rules'
 import { tabSort } from './features/tab-sort'
 import { updateCheck } from './features/updates'
 
-new Runtime([autoGroup, groupsFirst, collapse, tabSort, tabCount, autoClose, tabRules, share, gestures, sessions, duplicates, staleTabs, bookmarks, updateCheck, bridge] as never[])
+new Runtime([autoGroup, groupsFirst, collapse, tabSort, tabCount, autoClose, tabRules, share, gestures, sessions, duplicates, staleTabs, bookmarks, updateCheck, commandCenter, bridge] as never[])
 
 // Declared in the manifest, fires only when the user presses the key
 chrome.commands.onCommand.addListener(command => {

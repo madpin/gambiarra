@@ -2,7 +2,7 @@
  * Addresses of the settings pages: `#groups`, `#groups/behavior`, `#assistants?setup`.
  * The old per-feature addresses keep working (they are in links, notes and muscle memory).
  */
-export const appIds = ['groups', 'helpers', 'bookmarks', 'assistants', 'import'] as const
+export const appIds = ['groups', 'tabs', 'search', 'actions', 'bookmarks', 'assistants', 'import'] as const
 export type AppId = (typeof appIds)[number]
 export type Route = { page: 'home' | 'welcome' | 'appearance' | 'changelog' | AppId; tab: string; setup: boolean }
 
@@ -13,13 +13,18 @@ const alias: Record<string, string> = {
   collapse: 'groups/behavior',
   tabSort: 'groups/behavior',
   tabCount: 'groups/behavior',
-  autoClose: 'helpers',
-  tabRules: 'helpers',
-  share: 'helpers',
-  gestures: 'helpers',
-  sessions: 'groups/sessions',
-  duplicates: 'groups/tidy',
-  staleTabs: 'groups/tidy',
+  // Page helpers was split into Tabs (rules), Page actions and Search; sessions and tidying moved from Tab groups to Tabs
+  helpers: 'actions',
+  autoClose: 'tabs/rules',
+  tabRules: 'tabs/rules',
+  share: 'actions',
+  gestures: 'actions',
+  commandCenter: 'search',
+  sessions: 'tabs/sessions',
+  'groups/sessions': 'tabs/sessions',
+  duplicates: 'tabs/tidy',
+  staleTabs: 'tabs/tidy',
+  'groups/tidy': 'tabs/tidy',
   bridge: 'assistants',
   activity: 'assistants/activity',
 }

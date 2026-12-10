@@ -16,7 +16,12 @@ describe('parseRoute', () => {
   it('keeps the old per-feature addresses working', () => {
     expect(parseRoute('#autoGroup').page).toBe('groups')
     expect(parseRoute('#collapse')).toMatchObject({ page: 'groups', tab: 'behavior' })
-    expect(parseRoute('#share').page).toBe('helpers')
+    expect(parseRoute('#share').page).toBe('actions')
+    expect(parseRoute('#helpers').page).toBe('actions')
+    expect(parseRoute('#tabRules')).toMatchObject({ page: 'tabs', tab: 'rules' })
+    expect(parseRoute('#groups/tidy')).toMatchObject({ page: 'tabs', tab: 'tidy' })
+    expect(parseRoute('#groups/sessions')).toMatchObject({ page: 'tabs', tab: 'sessions' })
+    expect(parseRoute('#commandCenter').page).toBe('search')
     expect(parseRoute('#bridge?setup')).toEqual({ page: 'assistants', tab: '', setup: true })
     expect(parseRoute('#activity')).toMatchObject({ page: 'assistants', tab: 'activity' })
   })

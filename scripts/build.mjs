@@ -55,7 +55,7 @@ for (const target of targets.length ? targets : ['chromium', 'gecko']) {
       target: 'es2022',
       minify: true,
       modulePreload: false,
-      rollupOptions: { input: [resolve(root, 'src/ui/options.html'), resolve(root, 'src/ui/popup.html'), resolve(root, 'src/ui/ask.html')] },
+      rollupOptions: { input: [resolve(root, 'src/ui/options.html'), resolve(root, 'src/ui/popup.html'), resolve(root, 'src/ui/ask.html'), resolve(root, 'src/ui/command.html')] },
     },
   })
 

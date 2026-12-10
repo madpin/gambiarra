@@ -23,6 +23,7 @@ export function Inline({ text, onLocalLink }: { text: string; onLocalLink?: (hre
       {inlineTokens(text).map((t, i) =>
         t.type === 'bold' ? <strong key={i}>{t.text}</strong>
         : t.type === 'code' ? <code key={i}>{t.text}</code>
+        : t.type === 'key' ? <kbd key={i}>{t.text}</kbd>
         : t.type === 'link' && t.local ? (onLocalLink ? <a key={i} href={`#${location.hash.slice(1)}`} onClick={e => (e.preventDefault(), onLocalLink(t.href!))}>{t.text}</a> : t.text)
         : t.type === 'link' ? <a key={i} href={t.href} target="_blank" rel="noreferrer">{t.text}</a>
         : t.text,

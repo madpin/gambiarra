@@ -29,8 +29,9 @@ Built for Chromium browsers (Chrome, Edge, Brave, Arc). A Firefox build is produ
 
 - [Install](#install)
 - [Tab groups](#tab-groups)
-- [Tidying up](#tidying-up)
-- [Page helpers](#page-helpers)
+- [Tabs](#tabs)
+- [Search](#search)
+- [Page actions](#page-actions)
 - [Bookmarks organizer](#bookmarks-organizer)
 - [Notifications and appearance](#notifications-and-appearance)
 - [The popup](#the-popup)
@@ -81,7 +82,6 @@ computer. See [the bridge setup](#set-up-the-browser-bridge) under Develop.
 | **Collapse groups** | Folds the groups you are not using: after a delay, when you open a new tab, when you close one, or whenever you switch groups. The group you are in never folds. |
 | **Sort tabs in groups** | Keeps each group's tabs in order: by title, address, domain, or a regular expression of your own. You set it per group. |
 | **Tab count** | Shows how many tabs a group holds in its title, e.g. “News (3)”, in the style you choose. |
-| **Sessions** | Save a window or a group under a name, close everything, and open it again later with the same tabs and groups. |
 
 The group manager has colored cards and pattern pills that show how many open tabs each pattern matches. It also has search,
 a URL tester, presets, suggestions from the tabs you have open, and drag and drop to reorder. You can import and export
@@ -90,29 +90,37 @@ unchanged. A guided hand-over finds that extension, imports its groups and can s
 
 <p align="center"><img src="docs/screenshots/behavior.jpg" alt="Behavior settings: groups before single tabs, sorting, tab count style, collapsing" width="760"></p>
 
-## Tidying up
+## Tabs
 
 | Feature | What it does |
 | --- | --- |
 | **Duplicate tabs** | Finds tabs showing the same page (optionally ignoring `#anchors`, across all windows or one) and closes the extras. The tab you were using stays. |
 | **Unused tabs** | Tabs you have not looked at for a while (14 days by default) go into a session named like “Unused tabs, 4 Dec”, then close. Do it by hand, or let it run daily. Grouped tabs can be skipped. Nothing is lost: open the session again if you miss one. |
+| **Sessions** | Save a window or a group under a name, close everything, and open it again later with the same tabs and groups. |
+| **Tab rules** | When a page of a site opens: pin it, mute it, or move it to a window of its own. For example, Gmail always pinned, YouTube starts muted, Figma files gather in one window. |
+| **Auto-close pages** | Closes pages that did their job, like the “Launching Zoom…” tab ten seconds after it opened the app. You add your own sites and paths. |
 
 Anything Gambiarra closes in bulk is saved to a session first.
 
 <p align="center"><img src="docs/screenshots/tidy.jpg" alt="Tidy up: close duplicate tabs, put unused tabs away into a session" width="760"></p>
 
-## Page helpers
+<p align="center"><img src="docs/screenshots/helpers.jpg" alt="Auto-close rules such as the Zoom launcher, and tab rules" width="760"></p>
+
+## Search
 
 | Feature | What it does |
 | --- | --- |
-| **Compass gestures** | Double-click an empty spot on a page and flick the mouse in one of eight directions: back, forward, reload, scroll to top or bottom, new, close, duplicate or pin a tab, next or previous tab, move to the next group, save the window, close copies of the page, copy the link (four ways), or send the page to your assistants. Four ready-made sets, or pick each direction yourself. Double-clicks that select a word, or land in an app that uses double-click itself, are left alone; hold ⌥ Option to force the compass. |
+| **Command center** | <kbd>⌥ Option</kbd> <kbd>⇧ Shift</kbd> <kbd>K</kbd> opens a search box over the page you are on (or in a small window, on pages no extension may draw on, or if you prefer). It finds Gambiarra's tools and apps first (switch a feature, regroup tabs, close duplicates, save the window, copy the link, open a saved session, any settings page), then your open tabs, bookmarks and history. Fuzzy: words in any order, letters with gaps (“gthb”), and words of four letters or more even with a typo (“gihtub”). Enter on a page that is already open shows its tab instead of opening it again; an address opens as one, and anything else can go to your search engine. Choose what it searches (tools, tabs, bookmarks, history and how far back, the web). |
+
+## Page actions
+
+| Feature | What it does |
+| --- | --- |
 | **Share page shortcut** | <kbd>⌥ Option</kbd> <kbd>⇧ Shift</kbd> <kbd>S</kbd> copies a clean link to the page, with `utm_`, `fbclid` and other tracking removed. Choose plain link, Markdown, or title and link. |
-| **Tab rules** | When a page of a site opens: pin it, mute it, or move it to a window of its own. For example, Gmail always pinned, YouTube starts muted, Figma files gather in one window. |
-| **Auto-close pages** | Closes pages that did their job, like the “Launching Zoom…” tab ten seconds after it opened the app. You add your own sites and paths. |
+| **Compass gestures** | Double-click an empty spot on a page and flick the mouse in one of eight directions: back, forward, reload, scroll to top or bottom, new, close, duplicate or pin a tab, next or previous tab, move to the next group, save the window, close copies of the page, copy the link (four ways), or send the page to your assistants. Four ready-made sets, or pick each direction yourself. Double-clicks that select a word, or land in an app that uses double-click itself, are left alone; hold ⌥ Option to force the compass. |
 
 <kbd>⌥ Option</kbd> <kbd>⇧ Shift</kbd> <kbd>G</kbd> opens the settings from anywhere. Change the keys at `chrome://extensions/shortcuts`.
 
-<p align="center"><img src="docs/screenshots/helpers.jpg" alt="Page helpers: auto-close rules such as the Zoom launcher, and tab rules" width="760"></p>
 
 ## Bookmarks organizer
 
@@ -148,8 +156,8 @@ Click the toolbar button to:
 - **Send the page to your assistants**, with the text you selected and a note.
 - See what assistants did recently, and whether a new version is out.
 
-The settings are a small portal with a welcome tour. There are five apps: *Tab groups*, *Page helpers*, *Bookmarks*,
-*Assistants*, and *Import & export*, which also backs up and restores everything. A *What's new* page shows the changelog.
+The settings are a small portal with a welcome tour. There are seven apps, one per kind of tool: *Tab groups*, *Tabs*,
+*Search*, *Page actions*, *Bookmarks*, *Assistants*, and *Import & export*, which also backs up and restores everything. A *What's new* page shows the changelog.
 
 <br clear="right">
 
@@ -225,7 +233,8 @@ sign-in wall, a page that tries to give orders, …).
 - Feature settings and groups sync with your browser profile. Sessions, the bridge configuration and the appearance stay on
   each computer.
 - Permissions that only some features need are asked for when you switch those features on: clipboard for the share
-  shortcut, all sites for gestures, bookmarks for the organizer, notifications for the update check.
+  shortcut, all sites for gestures, bookmarks for the organizer, notifications for the update check, bookmarks, history and search for
+  the command center (which reads them only on this computer, when you open it).
 - The extension ID is fixed, so the bridge helper only ever answers this extension.
 
 ## Develop

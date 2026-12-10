@@ -54,21 +54,23 @@ export function parseChangelog(markdown: string): Release[] {
 /** What the user is shown: released versions only, newest first as written in the file */
 export const publishedReleases = (markdown: string) => parseChangelog(markdown).filter(r => !r.unreleased && (r.sections.length || r.intro.length))
 
-export type Inline = { type: 'text' | 'bold' | 'code' | 'link'; text: string; href?: string; local?: true }
+export type Inline = { type: 'text' | 'bold' | 'code' | 'link' | 'key'; text: string; href?: string; local?: true }
 
 /**
- * `**bold**`, `` `code` `` and `[text](https://…)`: all the markdown the changelog uses inside a line, without any HTML.
+ * `**bold**`, `` `code` ``, `[text](https://…)` and `<kbd>K</kbd>` (a key, as GitHub shows it): all the markdown the changelog
+ * uses inside a line. No other HTML is understood, and none is ever produced: a key becomes a `key` token, not markup.
  * A link to a relative `.md` file (`[x](reference/a.md)`, the skill's reference files) is a link too, with `local: true`:
  * it is not an address the page can open, so the viewer decides what to do with it.
  */
 export function inlineTokens(text: string): Inline[] {
   const out: Inline[] = []
-  const re = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+|(?:\.{1,2}\/)?[\w-]+(?:\/[\w-]+)*\.md(?:#[\w-]+)?)\)/g
+  const re = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+|(?:\.{1,2}\/)?[\w-]+(?:\/[\w-]+)*\.md(?:#[\w-]+)?)\)|<kbd>([^<]{1,20})<\/kbd>/g
   let last = 0
   for (const m of text.matchAll(re)) {
     if (m.index! > last) out.push({ type: 'text', text: text.slice(last, m.index) })
     if (m[1] !== undefined) out.push({ type: 'bold', text: m[1] })
     else if (m[2] !== undefined) out.push({ type: 'code', text: m[2] })
+    else if (m[5] !== undefined) out.push({ type: 'key', text: m[5] })
     else out.push({ type: 'link', text: m[3], href: m[4], ...(/^https?:/.test(m[4]) ? {} : { local: true }) })
     last = m.index! + m[0].length
   }

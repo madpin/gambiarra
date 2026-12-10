@@ -83,8 +83,8 @@ await shot('', 'home')
 await shot('#welcome', 'welcome')
 await shot('#groups', 'groups')
 await shot('#groups/behavior', 'behavior')
-await shot('#groups/tidy', 'tidy')
-await shot('#helpers', 'helpers')
+await shot('#tabs/tidy', 'tidy')
+await shot('#tabs/rules', 'helpers')
 await shot('#assistants/skill', 'assistants')
 // The notification pill, shown by the sample button, over the Appearance page
 await shot('#appearance', 'notifications', {

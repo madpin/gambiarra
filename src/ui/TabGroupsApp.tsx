@@ -9,10 +9,7 @@ import type { GroupConfiguration } from '../lib/types'
 import { Groups, type SetGroups, useOpenTabUrls } from './Groups'
 import { Icon } from './icons'
 import { Keys } from './Keys'
-import { Choice, FeatureRow, Notice, PageHeader, Row, Section, Switch, Tabs } from './kit'
-import { SessionList } from './Sessions'
-import { DuplicatesNow, SaveWindowNow, StaleNow, useOpenTabs } from './Tidy'
-import { MAX_STALE_DAYS, MIN_STALE_DAYS, clampStaleDays } from '../lib/stale'
+import { Choice, FeatureRow, PageHeader, Row, Section, Switch, Tabs } from './kit'
 import type { Toggle } from './toggles'
 import type { Update } from './hooks'
 
@@ -69,55 +66,12 @@ function Behavior({ s, update, toggle, groups, set }: { s: FeatureSettings; upda
   )
 }
 
-function useCurrentWindow() {
-  const [id, setId] = useState<number>()
-  useEffect(() => void chrome.windows.getCurrent().then(w => setId(w.id), () => {}), [])
-  return id
-}
-
-function SessionsPage({ s, toggle }: { s: FeatureSettings; toggle: Toggle }) {
-  const windowId = useCurrentWindow()
-  return (
-    <>
-      <Section id="sessions-save" title="Sessions" description="Save a window under a name and open it again later: the tabs, in order, with their groups. Kept on this computer.">
-        <FeatureRow title="Sessions" description="Adds “Save this window” to the popup and here. Nothing runs in the background." enabled={s.sessions.enabled} onToggle={toggle('sessions')}>
-          <div class="setting stacked"><SaveWindowNow windowId={windowId} /></div>
-        </FeatureRow>
-      </Section>
-      {!s.sessions.enabled && <Notice>Opening, renaming and deleting sessions works while Sessions is switched on. Anything saved before stays where it is.</Notice>}
-      <SessionList windowId={windowId} />
-    </>
-  )
-}
-
-function TidyPage({ s, update, toggle }: { s: FeatureSettings; update: Update; toggle: Toggle }) {
-  const { tabs, refresh } = useOpenTabs()
-  const windowId = useCurrentWindow()
-  return (
-    <Section id="tidy" title="Tidy up" description="Keep the number of open tabs down. Both only look at your tabs when you ask, or (for unused tabs, if you choose) once a day.">
-      <FeatureRow title="Duplicate tabs" description="Finds tabs that show the same page, ignoring tracking parameters, and closes the extras when you press the button. The tab you are on, a pinned one or the one used last stays; pinned tabs and tabs playing sound are never closed." enabled={s.duplicates.enabled} onToggle={toggle('duplicates')}>
-        <Row title="Treat #sections of a page as the same page" description="Off is safer: web apps like mail use the part after # for different screens."><Switch label="Ignore the part after #" checked={s.duplicates.ignoreHash} onChange={ignoreHash => update('duplicates', { ignoreHash })} /></Row>
-        <Row title="Compare tabs of every window" description="Off: only tabs that share a window."><Switch label="Compare tabs of every window" checked={s.duplicates.allWindows} onChange={allWindows => update('duplicates', { allWindows })} /></Row>
-        <div class="setting stacked"><DuplicatesNow settings={s.duplicates} windowId={windowId} tabs={tabs} refresh={refresh} /></div>
-      </FeatureRow>
-      <FeatureRow title="Unused tabs" description="Saves tabs you have not looked at for a while to a session and closes them, so nothing is lost: you can open the session again. The tab you are on, pinned tabs and tabs playing sound are never touched." enabled={s.staleTabs.enabled} onToggle={toggle('staleTabs')}>
-        <Row title="Unused for" description="Days since the tab was last looked at">
-          <label class="check"><input type="number" aria-label="Days unused" style="width:5.5em" min={MIN_STALE_DAYS} max={MAX_STALE_DAYS} value={s.staleTabs.days} onChange={e => update('staleTabs', { days: clampStaleDays(e.currentTarget.value) })} /> days</label>
-        </Row>
-        <Row title="Leave tab groups alone" description="Tabs in a group were put there on purpose."><Switch label="Leave tab groups alone" checked={s.staleTabs.skipGrouped} onChange={skipGrouped => update('staleTabs', { skipGrouped })} /></Row>
-        <Row title="Put them away by itself, once a day" description="Off: the popup lists them and you press the button. On: a daily alarm does it, and the session says what was closed. Assistants cannot switch this on."><Switch label="Put unused tabs away automatically" checked={s.staleTabs.autoClose} onChange={autoClose => update('staleTabs', { autoClose })} /></Row>
-        <div class="setting stacked"><StaleNow settings={s.staleTabs} tabs={tabs} refresh={refresh} /></div>
-      </FeatureRow>
-    </Section>
-  )
-}
-
 export function TabGroupsApp({ settings: s, update, toggle, tab, groups, set }: { settings: FeatureSettings; update: Update; toggle: Toggle; tab: string; groups: GroupConfiguration[]; set: SetGroups }) {
   const urls = useOpenTabUrls()
   const [search, setSearch] = useState('')
   const searchBox = useRef<HTMLInputElement>(null)
   const stats = useMemo(() => ({ patterns: groups.reduce((n, g) => n + g.matchers.length, 0), matched: countMatches(compileGroups(groups), urls).matched }), [groups, urls])
-  const current = tab === 'behavior' || tab === 'sessions' || tab === 'tidy' ? tab : 'groups'
+  const current = tab === 'behavior' ? tab : 'groups'
 
   // "/" or ⌘K searches, like in Auto-Group Tabs
   useEffect(() => {
@@ -151,7 +105,7 @@ export function TabGroupsApp({ settings: s, update, toggle, tab, groups, set }: 
           )
         }
       />
-      <Tabs base="groups" current={current} items={[{ id: 'groups', label: 'Groups', badge: groups.length || undefined }, { id: 'behavior', label: 'Behavior' }, { id: 'sessions', label: 'Sessions' }, { id: 'tidy', label: 'Tidy up' }]} />
+      <Tabs base="groups" current={current} items={[{ id: 'groups', label: 'Groups', badge: groups.length || undefined }, { id: 'behavior', label: 'Behavior' }]} />
       {current === 'groups' ? (
         <>
           <Section>
@@ -159,12 +113,8 @@ export function TabGroupsApp({ settings: s, update, toggle, tab, groups, set }: 
           </Section>
           <Groups groups={groups} set={set} enabled={s.autoGroup.enabled} search={search} />
         </>
-      ) : current === 'behavior' ? (
-        <Behavior s={s} update={update} toggle={toggle} groups={groups} set={set} />
-      ) : current === 'sessions' ? (
-        <SessionsPage s={s} toggle={toggle} />
       ) : (
-        <TidyPage s={s} update={update} toggle={toggle} />
+        <Behavior s={s} update={update} toggle={toggle} groups={groups} set={set} />
       )}
     </>
   )

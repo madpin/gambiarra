@@ -47,7 +47,23 @@ export function useToggles(_settings: FeatureSettings, update: Update): Toggle {
         return
       }
       await update(id, { enabled } as never)
-      if (!enabled && !(await bridgeNeedsBookmarks())) await chrome.permissions.remove({ permissions: ['bookmarks'] }).catch(() => {})
+      if (!enabled && !(await bridgeNeedsBookmarks()) && !(await loadSettings()).commandCenter.enabled) await chrome.permissions.remove({ permissions: ['bookmarks'] }).catch(() => {})
+      return
+    }
+    // The command center searches bookmarks and history (and sends the rest to the default search engine): asked for
+    // together when it is switched on, given back when it is off unless the organizer or the bridge still needs them
+    if (id === 'commandCenter') {
+      if (enabled && !(await chrome.permissions.request({ permissions: ['bookmarks', 'history', 'search'] }))) {
+        input.checked = false
+        return
+      }
+      await update(id, { enabled } as never)
+      if (!enabled) {
+        const bridge = permissionsFor((await loadBridgeConfig()).capabilities).permissions
+        const current = await loadSettings()
+        const give = (['bookmarks', 'history', 'search'] as const).filter(p => !bridge.includes(p) && !(p === 'bookmarks' && current.bookmarks.enabled))
+        if (give.length) await chrome.permissions.remove({ permissions: give as unknown as chrome.runtime.ManifestPermission[] }).catch(() => {})
+      }
       return
     }
     // The update check says so with a notification: asked for when it is switched on, given back when it is off

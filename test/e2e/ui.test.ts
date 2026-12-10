@@ -51,12 +51,16 @@ test('the options page toggles a feature and edits groups', async ({ probe }) =>
 })
 
 test('the home page is a portal to the apps, and every feature is a row in one standard kit', async ({ probe }) => {
-  for (const app of ['Tab groups', 'Page helpers', 'Bookmarks', 'Assistants', 'Import & export']) await expect(probe.locator('.app-card').filter({ hasText: app })).toBeVisible()
+  for (const app of ['Tab groups', 'Tabs', 'Search', 'Page actions', 'Bookmarks', 'Assistants', 'Import & export']) await expect(probe.locator('.app-card-title').getByText(app, { exact: true })).toBeVisible()
 
   const pages: [string, string, string[]][] = [
     ['#groups', 'Tab groups', ['Auto-group tabs']],
     ['#groups/behavior', 'Tab groups', ['Groups before single tabs', 'Sort tabs in groups', 'Tab count', 'Collapse groups']],
-    ['#helpers', 'Page helpers', ['Auto-close pages', 'Share page shortcut', 'Compass gestures']],
+    ['#tabs', 'Tabs', ['Duplicate tabs', 'Unused tabs']],
+    ['#tabs/sessions', 'Tabs', ['Sessions']],
+    ['#tabs/rules', 'Tabs', ['Tab rules', 'Auto-close pages']],
+    ['#search', 'Search', ['Command center']],
+    ['#actions', 'Page actions', ['Share page shortcut', 'Compass gestures']],
     ['#assistants', 'Assistants', ['Browser bridge']],
   ]
   for (const [hash, heading, switches] of pages) {
@@ -78,7 +82,7 @@ test('the home page is a portal to the apps, and every feature is a row in one s
 
 test('home lists every feature in expandable groups, each with its switch; folding is remembered', async ({ probe }) => {
   const group = (name: string) => probe.locator('.section.foldable').filter({ has: probe.locator('.section-toggle', { hasText: name }) })
-  for (const [name, switches] of [['Tab groups', 8], ['Page helpers', 4], ['Bookmarks', 1], ['Assistants', 1]] as const) {
+  for (const [name, switches] of [['Tab groups', 5], ['Tabs', 5], ['Search', 1], ['Page actions', 2], ['Bookmarks', 1], ['Assistants', 1]] as const) {
     await expect(group(name)).toBeVisible()
     await expect(group(name).getByRole('switch')).toHaveCount(switches)
     await expect(group(name).locator('.section-toggle')).toHaveAttribute('aria-expanded', 'true')
@@ -86,7 +90,7 @@ test('home lists every feature in expandable groups, each with its switch; foldi
   // A switch on the home page is the real one
   await probe.getByRole('switch', { name: 'Tab count' }).check()
   await expect.poll(async () => (await stored(probe))?.tabCount?.enabled).toBe(true)
-  await expect(group('Tab groups')).toContainText('1 of 8 on')
+  await expect(group('Tab groups')).toContainText('1 of 5 on')
 
   // Fold a group: its rows are hidden, the state is kept after a reload
   await group('Tab groups').locator('.section-toggle').click()
@@ -95,7 +99,7 @@ test('home lists every feature in expandable groups, each with its switch; foldi
   await probe.reload()
   await probe.getByRole('link', { name: 'Gambiarra home' }).waitFor()
   await expect(group('Tab groups').locator('.section-toggle')).toHaveAttribute('aria-expanded', 'false')
-  await expect(group('Page helpers').locator('.section-toggle')).toHaveAttribute('aria-expanded', 'true')
+  await expect(group('Page actions').locator('.section-toggle')).toHaveAttribute('aria-expanded', 'true')
   await group('Tab groups').locator('.section-toggle').click()
   await expect(probe.getByRole('switch', { name: 'Tab count' })).toBeVisible()
 
@@ -185,7 +189,7 @@ test('keyboard shortcuts show the real binding, the macOS way', async ({ probe }
   await expect(probe.getByRole('img', { name: 'Option Shift G' })).toBeVisible()
   await expect(probe.locator('.tips kbd').first()).toContainText('⌥')
   await expect(probe.locator('.tips kbd').first()).toContainText('Option')
-  await go(probe, '#helpers')
+  await go(probe, '#actions')
   await expect(probe.getByRole('img', { name: 'Option Shift S' })).toBeVisible()
   // The search shortcut on the groups page
   await go(probe, '#groups')
@@ -426,7 +430,7 @@ test('the popup follows the theme', async ({ probe, port }) => {
 })
 
 test('tidy up and sessions: switches, a saved session in the list, and Unused tabs brings Sessions along', async ({ probe, port, context }) => {
-  await go(probe, '#groups/tidy')
+  await go(probe, '#tabs/tidy')
   await probe.getByRole('switch', { name: 'Unused tabs' }).check()
   await expect.poll(async () => { const s = await stored(probe); return [s?.staleTabs?.enabled, s?.sessions?.enabled] }).toEqual([true, true])
   await expect(probe.getByLabel('Days unused')).toBeVisible()
@@ -434,7 +438,7 @@ test('tidy up and sessions: switches, a saved session in the list, and Unused ta
   await expect(probe.getByText('No duplicate tabs.')).toBeVisible()
 
   await (await context.newPage()).goto(`http://127.0.0.1:${port}/to-save`)
-  await go(probe, '#groups/sessions')
+  await go(probe, '#tabs/sessions')
   await expect(probe.getByText('No sessions yet.')).toBeVisible()
   await probe.getByLabel('Session name').fill('From settings')
   await probe.getByRole('button', { name: 'Save this window' }).click()

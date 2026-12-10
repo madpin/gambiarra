@@ -152,6 +152,7 @@ test('the settings: presets, a slip pointed out, and a pad that says what a gest
 
   // The pad: double-click, move left
   const pad = probe.getByRole('application', { name: /Try the compass/ })
+  await pad.scrollIntoViewIfNeeded()
   const box = (await pad.boundingBox())!
   const cx = box.x + box.width / 2
   const cy = box.y + box.height / 2

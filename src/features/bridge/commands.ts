@@ -15,6 +15,7 @@ import { AskError, askUser } from './ask'
 import { listInbox, removeFromInbox } from './inbox'
 import { planRecipe, runRecipe } from './recipes'
 import { readSelection } from './selection'
+import { overlayTab } from '../command-center'
 import { recordBridgeCall } from './store'
 import { closesOnlyOwnTabs, forgetTabs, recordOwnTabs } from './own-tabs'
 import { loadRemoved, moveToFolders, removeBookmarks, removeEmptyFolders, report as bookmarksReport, restore as restoreBookmarks, strings } from '../bookmarks/store'
@@ -41,6 +42,7 @@ async function cdp(tabId: number, method: string, params: Record<string, unknown
     const shown = isProtectedUrl(tab.url) ? tab.url : tab.pendingUrl
     throw new Error('Page access is refused for extension pages, browser pages and local files (the tab shows ' + (shown ? new URL(shown).protocol : 'no URL') + ')')
   }
+  await refuseOverlay(tabId)
   // Code sent to the page checks again inside it, where a navigation cannot race the check; methods that reach past
   // the page shown now (scripts for the next documents, breakpoints, other targets) are refused (lib/bridge guardCdp)
   const guarded = guardCdp(String(method), params ?? {})
@@ -69,6 +71,11 @@ export function watchDetach() {
     clearTimeout(cdpTimers.get(source.tabId))
     cdpTimers.delete(source.tabId)
   })
+}
+
+/** While the command center is drawn over a tab, that tab shows one of Gambiarra's own pages (in a frame): off limits too */
+async function refuseOverlay(tabId: number | undefined) {
+  if (tabId !== undefined && tabId === (await overlayTab())) throw new Error('Refused: Gambiarra\'s command center is open over that page; try again once the user closed it')
 }
 
 const refuseProtected = (url: string | undefined) => {
@@ -416,6 +423,7 @@ async function run(path: string, args: unknown[]) {
     // Granted site access makes this work on any page, the extension's own settings page included
     const [shown] = await chrome.tabs.query({ active: true, windowId: typeof args[0] === 'number' ? args[0] : chrome.windows.WINDOW_ID_CURRENT })
     refuseProtected(shown?.url)
+    await refuseOverlay(shown?.id)
   }
   let target: any = chrome
   for (const part of parts.slice(0, -1)) target = target?.[part]

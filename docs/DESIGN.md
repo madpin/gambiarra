@@ -414,9 +414,56 @@ Copies use `navigator.clipboard` (rich links as `text/html`), falling back to `e
 action ends in a notification (see Notifications): the page draws its own (copies, scrolling, and back/forward/reload, which leave the page);
 the worker draws the rest once it knows the result, in the tab the window shows afterwards when the action left the tab. Browser pages, the Web Store, the PDF viewer and the new tab page run no extension scripts: the settings say so.
 
+## Command center
+
+`commandCenter` (`features/command-center`, page `src/ui/command.tsx`, matching in `lib/fuzzy.ts`, settings in the Search app) is a
+search box on a manifest command (`open-command-center`). The worker's only part is the `commands.onCommand` listener (trimmed while off,
+like `share`) and the `commandCenter:open` message (the popup's search button and "Try it"; the popup itself dies as soon as focus moves).
+
+- **Over the page.** With "Where it opens: over the page" (the default) the worker injects `commandOverlay` (`overlay.ts`) into the active
+  http(s) tab with `scripting.executeScript`. Pressing the shortcut or opening the popup grants `activeTab` for that tab, so no host
+  permission is needed. The overlay is a closed shadow root with a backdrop and `command.html` in a frame (`web_accessible_resources`).
+  Like `showToast` it is serialized, so it stays self-contained. Running it again closes it (the shortcut toggles). The frame closes it with
+  `postMessage`, and only a message whose `source` is that frame's window counts. Where injection fails (browser pages, the Web Store, PDFs)
+  or with "in a window", it opens `command.html?from=<window id>` in a small popup window centred over the window in front, or closes it
+  when it is in front already (its id in `storage.session`).
+- **Framing is by invitation.** `command.html` is web accessible with `use_dynamic_url`: only reachable at an address that changes every
+  browser session (what `runtime.getURL` returns), so a site can neither frame it at a fixed address nor probe it to tell that Gambiarra is
+  installed. On top of that the worker writes a one-time key to `storage.session` (which pages and content scripts cannot read) and puts it
+  in the frame's address; in a frame the page renders nothing unless the key matches, and removes it once used. Without it, Escape still
+  asks the overlay to close, so a lost key never leaves a dimmed page behind.
+- **The bridge keeps out of it** (rule 6: page tools never act on the extension's own pages). The frame is a `chrome-extension:` page inside
+  an ordinary http(s) tab, so the address checks alone would let `tabs.captureVisibleTab` photograph your history results and `ext.cdp`
+  input events click its buttons. While the overlay is open the worker keeps its tab id in `storage.session` (`commandCenter:overlayTab`),
+  and `cdp()` and `captureVisibleTab` refuse that tab. The frame clears it when it closes and on `pagehide` (a navigation or reload under
+  it), and the worker when the shortcut toggles it closed; a stale entry only refuses more. Code an assistant sends to pages starts with
+  `PAGE_GUARD`, which throws in any context that is not http(s), so it cannot run in the frame either.
+- **Focus.** Autofocus is blocked in frames of another origin, so the page focuses its field when its window gets the focus, and the overlay
+  focuses the frame when it loads. Losing the focus closes it (overlay or window); Escape clears the box, then closes.
+- **Read once, filter locally.** When the page opens it reads what the settings let it search (each source can be switched off): the
+  tabs, the bookmark tree, the history of the last 7, 30, 90 (default) or 365 days (at most 5000 entries: `history.search` only matches substrings, so it cannot do the fuzzy part) and the saved sessions; every keystroke ranks
+  them in the page. Nothing is kept after the window closes, and nothing listens.
+- **Fixed order of sections:** tools and apps, open tabs, bookmarks, history (`rank`), each capped. An address is listed once
+  (`duplicateKey`, ignoring `#anchors`): an open tab hides its bookmark and history entry, a bookmark its history entry. Opening a
+  bookmark or history entry whose page is open shows that tab instead. Within a section: score, then most recently used (tabs) or visits
+  halved for every month since the last one (history).
+- **Matching** (`wordScore`): every word of the query must match a field, in any order. From best to weakest: start of the text,
+  start of a word, initials, inside a word, letters in order with gaps (at least half as tight as the word's length), and, for words of
+  `SIMILAR_MIN` (4) letters or more, a similar word or word start (edit distance with swaps: one edit up to 7 letters, two from 8).
+  Addresses match by host loosely and by path only exactly, because a long path contains the letters of almost anything.
+- **Tools** (`src/ui/commandTools.ts`) are built from the same lists as the settings (`apps`, `features`): the apps and pages, actions on
+  the tab that was in front (by `from`), the tidy-up actions and saved sessions of the features that are on (the worker only answers
+  for those), on/off for the features that need no permission or wizard, and every feature's settings.
+- **Permissions:** `bookmarks`, `history` and `search` (the default search engine, for "Search the web") are optional, asked for together
+  in the switch's click and given back when it is off, unless the bookmarks organizer or the bridge's capabilities still need them; the
+  bridge's release and the organizer's switch keep them while the command center is on. A source whose permission is missing is simply
+  not searched (its API is undefined). `featureNeeds` keeps assistants from switching it on.
+
 ## The settings: one kit
 
-The settings page is a home (a portal to five apps) plus a welcome tour. Every page is built from the same few components in
+The settings page is a home (a portal to the apps) plus a welcome tour. There is one app per kind of tool, each with its features and their
+settings: Tab groups (groups, behavior), Tabs (tidy up, sessions, rules), Search, Page actions (sharing, gestures), Bookmarks, Assistants,
+Import & export; the update check lives on What's new. Every page is built from the same few components in
 `src/ui/kit.tsx`: `PageHeader`, `Tabs`, `Section`, `Row` (name and explanation left, control right), `FeatureRow` (a Row with a
 switch; the feature's own settings unfold underneath while it is on) and `Choice`. A feature that needs a permission or a wizard
 first passes its own toggle handler (`src/ui/toggles.ts`). Addresses (`#groups/behavior`) are parsed by `src/ui/route.ts`, which
