@@ -5,6 +5,26 @@ and the project follows [Semantic Versioning](https://semver.org/) once it has a
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-11
+
+### Added
+- **Address bar search** (Search, off until you switch it on). Type `g` and a space in the browser's address bar, then a few letters: your open tabs, bookmarks and history are suggested as you type, found the way the command center finds them (words in any order, letters with gaps, typos), with the words you typed in bold. Enter on an open tab switches to it; Enter on what you typed opens the best match, an address, or searches the web. Choose what it searches. It asks for the same permissions as the command center (bookmarks, history, search).
+- **Your own keyword.** The browser reads the keyword only when the extension is built, so: `make keyword K=gg`, then `make update` (the release zip keeps `g`). Or, for a keyword you can change any time, add a Chrome site search that opens the command center already searching for what you typed (results after Enter); the Search page shows the address to use and opens the browser's search settings.
+
+### Changed
+- The command center and the address bar share one way of finding pages (`lib/page-search.ts`).
+- The command center page searches at once for `?q=` and closes its tab after opening a result, when opened that way.
+
+## [0.14.0] - 2026-12-11
+
+### Added
+- **Share tab groups** (Tab groups → Share, off until you switch it on). Send one of your open tab groups to one person or several: type their email addresses (one, or several separated by commas) and your mail app opens with the message written: an optional note, the list of links with their titles, and a link that opens them all as the same group (name and color) for people with Gambiarra. Or copy the message or the link and paste it in chat or a document. Also from the toolbar popup (*Share this group*, when the page is in a group), the command center (*Share this tab group*) and as a popup quick action.
+- **Open a group someone sent.** With the feature on, opening a share link turns that tab into a page that shows the group and its links; nothing opens until you choose *Open in a new window* or *Open in this window*. You can also paste a link, a whole message, or any list of links there.
+- No server and no account: the group travels in the part of the link after `#` (it points to Gambiarra's GitHub page, which never receives it; people without Gambiarra land there and see the download). Only web addresses are ever opened from a link, at most 100 tabs.
+
+### Changed
+- A feature's listeners can now carry the event's own filter (`api.on(event, handler, filter)`), registered in the worker's first turn.
+
 ## [0.13.0] - 2026-12-11
 
 ### Changed

@@ -46,7 +46,7 @@ const page = (id: string, title: string, hash: string, icon: IconName, keywords 
 })
 
 /** Features that can be switched from here: those that need no permission and no wizard */
-export const switchable: FeatureId[] = ['autoGroup', 'groupsFirst', 'collapse', 'tabSort', 'tabCount', 'autoClose', 'tabRules', 'sessions', 'duplicates']
+export const switchable: FeatureId[] = ['autoGroup', 'groupsFirst', 'collapse', 'tabSort', 'tabCount', 'autoClose', 'tabRules', 'sessions', 'duplicates', 'groupShare']
 
 const isWeb = (tab?: chrome.tabs.Tab) => !!tab?.url && /^https?:/.test(tab.url)
 
@@ -116,6 +116,7 @@ export function buildTools(ctx: ToolContext, sessions: readonly Session[] = []):
     const r = await ask<{ closed: number; session?: string }>('staleTabs:sweep')
     return r.closed ? `Put ${r.closed} ${r.closed === 1 ? 'tab' : 'tabs'} away${r.session ? ` in “${r.session}”` : ''}` : 'No unused tabs'
   } })
+  if (s.groupShare.enabled && tab?.groupId !== undefined && tab.groupId !== -1) tools.push({ id: 'do:share-group', title: 'Share this tab group', hint: 'Share tab groups', icon: 'link', keywords: 'send email link group friends team', run: ({ windowId }) => openSettings(`#groups/share?group=${tab.groupId}`, windowId) })
   if (s.bridge.enabled && id !== undefined && isWeb(tab)) tools.push({ id: 'do:inbox', title: 'Send page to assistants', hint: 'Browser bridge', icon: 'bot', keywords: 'inbox claude codex share', run: async () => void (await ask('bridge:inboxAdd', { tabId: id, note: '', text: '' })) })
   if (s.sessions.enabled) {
     for (const session of sessions) tools.push({ id: `session:${session.id}`, title: `Open session “${session.name}”`, hint: `${session.tabs.length} ${session.tabs.length === 1 ? 'tab' : 'tabs'}`, icon: 'history', keywords: 'restore saved window', run: async () => void (await ask('sessions:restore', { id: session.id, where: 'new' })) })

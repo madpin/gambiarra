@@ -2,6 +2,8 @@
  * The command center window, or the overlay over a page: opened by the worker (features/command-center) in a small
  * window of its own, with `?from=<window id>` naming the window it acts on, or in a frame over the page (`?embed=<key>`).
  * It closes when it loses the focus. Opened as a tab (tests) it stays. The search itself is CommandSearch.
+ * `?q=<words>`: opened by a site search shortcut in the address bar (Search settings): the tab searches for them at once,
+ * and goes away once something was opened from it.
  */
 import { render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
@@ -16,6 +18,8 @@ const givenTab = Number(params.get('tab')) || undefined
 /** Shown over a page, in a frame (features/command-center/overlay.ts), rather than in a window of its own */
 const embedKey = params.get('embed')
 const embedded = embedKey !== null && window.top !== window
+/** From a site search shortcut: a tab of its own */
+const startQuery = params.get('q')
 
 /**
  * In a frame, it only shows itself with the one-time key the worker put in its address (and in storage.session, which
@@ -34,9 +38,10 @@ function useEmbedAllowed() {
   return allowed
 }
 
-/** Closes the command center: the overlay in the page, or the window */
+/** Closes the command center: the overlay in the page, the tab a site search opened, or the window */
 function close() {
-  if (embedded) {
+  if (startQuery !== null && !embedded) void chrome.tabs.getCurrent().then(t => { if (t?.id !== undefined) void chrome.tabs.remove(t.id) })
+  else if (embedded) {
     void chrome.storage.session.remove(OVERLAY_TAB_KEY)
     parent.postMessage({ gambiarraCommandCenter: 'close' }, '*')
   } else window.close()
@@ -59,7 +64,7 @@ function CommandCenter() {
   useAppearance()
   const allowed = useEmbedAllowed()
   if (!allowed) return <NotInvited />
-  return <CommandSearch mode={embedded ? 'embedded' : 'window'} close={close} from={from} givenTab={givenTab} />
+  return <CommandSearch mode={embedded ? 'embedded' : 'window'} close={close} from={from} givenTab={givenTab} initialQuery={embedded ? '' : startQuery ?? ''} />
 }
 
 render(<CommandCenter />, document.getElementById('app')!)

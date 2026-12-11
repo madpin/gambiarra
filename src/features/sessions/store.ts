@@ -6,7 +6,7 @@
  * Storage is `storage.local` (per computer, and much more room than sync, which allows 8 KB per item). Every
  * change goes through the worker, one at a time, so two of them finishing together cannot overwrite each other.
  */
-import { type GroupInput, type Session, type SessionSource, addSession, buildSession, defaultSessionName, isRestorable, normalizeSessions, removeSession, renameSession, restoreOrder } from '../../lib/sessions'
+import { type GroupInput, type Session, type SessionGroup, type SessionSource, type SessionTab, addSession, buildSession, defaultSessionName, isRestorable, normalizeSessions, removeSession, renameSession, restoreOrder } from '../../lib/sessions'
 
 export const SESSIONS_KEY = 'sessions'
 
@@ -76,7 +76,11 @@ export async function archiveAndClose(tabs: readonly chrome.tabs.Tab[], options:
 export async function restoreSession(id: string, where: 'new' | 'here' = 'new', windowId?: number) {
   const session = (await loadSessions()).find(s => s.id === id)
   if (!session) throw new Error('That session no longer exists')
-  const order = restoreOrder(session)
+  return openTabs(restoreOrder(session), session.groups, where, windowId)
+}
+
+/** Opens tabs, in a new window or in one that is open, and puts them into their tab groups (also used for shared groups) */
+export async function openTabs(order: readonly SessionTab[], groups: readonly SessionGroup[], where: 'new' | 'here' = 'new', windowId?: number) {
   if (!order.length) return { opened: 0 }
 
   const tabIds: number[] = []
@@ -97,11 +101,11 @@ export async function restoreSession(id: string, where: 'new' | 'here' = 'new', 
     tabIds.push(tab.id!)
   }
 
-  for (let g = 0; g < session.groups.length; g++) {
+  for (let g = 0; g < groups.length; g++) {
     const members = tabIds.filter((_, i) => order[i].group === g)
     if (!members.length) continue
     const groupId = await chrome.tabs.group({ tabIds: members as [number, ...number[]], createProperties: { windowId: target } })
-    await chrome.tabGroups.update(groupId, { title: session.groups[g].title, color: session.groups[g].color, collapsed: session.groups[g].collapsed })
+    await chrome.tabGroups.update(groupId, { title: groups[g].title, color: groups[g].color, collapsed: groups[g].collapsed })
   }
   return { opened: tabIds.length }
 }

@@ -147,3 +147,57 @@ test('while the command center is over a page, assistants may not screenshot or 
   await expect.poll(() => !!frame()).toBe(false)
   await expect.poll(async () => (await rpc({ path: 'tabs.captureVisibleTab' })).error ?? '').not.toContain('Refused')
 })
+
+// What a site search shortcut in the address bar opens: `command.html?q=<words>` as a tab of its own
+test('site search: the command center opens already searching, and goes away once a result is opened', async ({ probe, context, extensionId, port }) => {
+  await setSettings(probe, allOff())
+  const target = await context.newPage()
+  await target.goto(`http://127.0.0.1:${port}/pages/gambiarra-docs`)
+  const search = await context.newPage()
+  await search.goto(`chrome-extension://${extensionId}/command.html?q=${encodeURIComponent('gambiarra docs')}`)
+  await expect(search.getByRole('combobox')).toHaveValue('gambiarra docs')
+  await expect(search.getByRole('group', { name: 'Open tabs' })).toContainText('gambiarra-docs')
+  const closed = search.waitForEvent('close')
+  await search.getByRole('group', { name: 'Open tabs' }).getByRole('option').first().click()
+  await closed
+  await expect.poll(() => probe.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.url)).toContain('gambiarra-docs')
+})
+
+// Playwright cannot type in the address bar: the test build exposes the omnibox handlers to call them directly
+test('address bar: suggests open tabs, bookmarks and history; Enter switches to the tab or opens the page', async ({ probe, context, worker, port }) => {
+  const off = allOff()
+  await setSettings(probe, { ...off, addressBar: { ...off.addressBar, enabled: true, web: false } })
+  await sleep(300)
+  const docs = await context.newPage()
+  await docs.goto(`http://127.0.0.1:${port}/pages/gambiarra-docs`)
+  await probe.evaluate(p => chrome.bookmarks.create({ title: 'Lisbon trip bookmark', url: `http://127.0.0.1:${p}/lisbon` }), port)
+  await probe.bringToFront()
+
+  type Suggestion = { content: string; description: string }
+  const suggest = (text: string) => worker.evaluate(t => new Promise<Suggestion[]>(done => (globalThis as any).__addressBar.changed(t, done)), text)
+  const enter = (text: string, disposition: string) => worker.evaluate(([t, d]) => (globalThis as any).__addressBar.entered(t, d), [text, disposition] as const)
+  const active = () => probe.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.url)
+
+  // A single match is the first line (what Enter on the typed text does), so no other suggestion follows; a typo still finds it
+  expect(await suggest('lisbn trip')).toEqual([])
+  await enter('lisbn trip', 'newForegroundTab')
+  await expect.poll(active).toBe(`http://127.0.0.1:${port}/lisbon`)
+
+  // Several matches: suggestions carry the address and marked, escaped text
+  await probe.bringToFront()
+  const many = await suggest('127')
+  expect(many.length).toBeGreaterThan(0)
+  expect(many.every(s => s.content.startsWith('http') && s.description.includes('<url>'))).toBe(true)
+  // Enter on a suggested open tab switches to it
+  const docsUrl = `http://127.0.0.1:${port}/pages/gambiarra-docs`
+  const listed = (await suggest('gambiarra')).map(s => s.content)
+  const target = listed.includes(docsUrl) ? docsUrl : 'gambiarra docs'
+  await enter(target, 'currentTab')
+  await expect.poll(active).toBe(docsUrl)
+  expect((await probe.evaluate(() => chrome.tabs.query({}))).filter(t => t.url === docsUrl)).toHaveLength(1)
+
+  // Nothing found and no web search: nothing happens
+  const before = (await probe.evaluate(() => chrome.tabs.query({}))).length
+  await enter('zzqqxx nothing', 'newForegroundTab')
+  expect((await probe.evaluate(() => chrome.tabs.query({}))).length).toBe(before)
+})

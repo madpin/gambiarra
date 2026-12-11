@@ -378,6 +378,31 @@ timer, and a worker that restarts more often than daily would never see it fire)
   command center's component in popup mode: no results until something is typed, bookmarks and history read only once the box is used,
   and it takes the focus only when it comes first. All of it lives in the popup page; the worker has no part in it.
 
+### Sharing tab groups
+
+`groupShare` (`features/group-share`, logic in `lib/group-share.ts`, page in `ui/GroupShare.tsx`) sends an open tab group to other
+people. There is no server: the group (name, color, addresses and titles, at most 100 tabs) is compact JSON, `deflate-raw`
+compressed and base64url encoded, after `#share=v1.` in a link to the project's GitHub page. The part after `#` never leaves the
+browser, so GitHub never receives the group, and people without Gambiarra land on the README with the download. The message (an
+email through a `mailto:` link to the recipients the user typed, or copied) also lists the links in plain text, so it is useful to them.
+
+- **Why not a `chrome-extension://` link.** Mail and chat apps do not make it clickable, desktop mail cannot open it, and a page of the
+  extension that sites may navigate to at a fixed address lets any site detect Gambiarra (which is why `command.html` uses
+  `use_dynamic_url`).
+- **Receiving costs nothing while off.** The feature's only listeners are `webNavigation.onCommitted` and
+  `onReferenceFragmentUpdated`, filtered to the GitHub page's host and path. They are registered in the worker's first turn (`api.on`
+  takes the event's filter as a third argument), so the click that wakes the worker is handled, and other pages never wake it
+  (`share-group.test.ts`). The handler only takes the code from the address, puts it in `storage.session` and turns that tab into
+  `options.html#groups/share?received`. Back/forward navigations are ignored, so Back returns to GitHub.
+- **What comes in is untrusted.** Anyone can write such a link. The page decodes it (`decodeShared`): at most 64 K of code and 256 K
+  unpacked, web addresses only (no `javascript:`, `data:`, `file:` or browser pages), a known color, capped titles. It shows the group
+  and opens it only when the user clicks, with the same function that reopens sessions (`openTabs` in `features/sessions/store.ts`).
+  If `autoGroup` is on it may regroup those tabs by its own rules, as with sessions.
+- **Long groups.** Some mail apps cut `mailto:` links past about 2000 characters, so `composeEmail` drops the page titles, and if that
+  is not enough, opens the email with a line asking to paste and puts the whole message on the clipboard.
+- Pasting works without the link being opened: a share link anywhere in the text, or else every web address in it.
+- Assistants have no part in it (no bridge capability).
+
 ### Tab rules
 
 `tabRules` (`features/tab-rules`, logic in `lib/tab-rules.ts`) pins, mutes or moves a site's tabs to a window of its own when a page
@@ -474,6 +499,26 @@ like `share`) and the `commandCenter:open` message (the popup's search button an
   in the switch's click and given back when it is off, unless the bookmarks organizer or the bridge's capabilities still need them; the
   bridge's release and the organizer's switch keep them while the command center is on. A source whose permission is missing is simply
   not searched (its API is undefined). `featureNeeds` keeps assistants from switching it on.
+
+### Address bar search
+
+`addressBar` (`features/address-bar`, ranking in `lib/page-search.ts`, shared with `CommandSearch`) answers `chrome.omnibox` events
+after the user types the keyword and a space. Its four listeners (`onInputStarted`, `onInputChanged`, `onInputEntered`,
+`onInputCancelled`) are trimmed while it is off. The tabs, bookmark tree and 90 days of history are read once per use of the keyword and
+kept in a module variable until Enter or cancel; a worker restart in between only reads them again.
+
+- **The keyword is in the manifest** (`omnibox.keyword`), the only place Chrome reads it, so it cannot be a setting. The installed copy is
+  built with the one in `~/.config/gambiarra/keyword` (`make keyword K=gg`, `scripts/keyword.mjs`, passed by `install-user` as
+  `--keyword`); every other build, the release zip included, has `g`. While the feature is off the browser still offers the keyword, but
+  nothing listens, so it shows nothing and wakes nothing.
+- **Any keyword, at run time:** a Chrome site search pointing at `command.html?q=%s`. Chrome navigates the tab there itself (a
+  browser-initiated navigation, so it needs no `web_accessible_resources`); the page searches for `q` at once and removes its own tab
+  once something was opened. Results show after Enter, not as you type.
+- **Enter** on a suggestion (its `content` is the address) switches to the tab or opens the page per the disposition (current tab, new
+  tab, background tab); on the typed text, it does what the default suggestion says (`enterAction`: an address beyond doubt, the best
+  page, a bare site name, a web search through `chrome.search`).
+- Suggestions are the omnibox's XML dialect: everything is escaped (`xml`), with `<dim>`, `<url>` and `<match>` marks.
+- Permissions: bookmarks, history and search, shared with the command center; switching one off gives back only what neither uses.
 
 ## The settings: one kit
 

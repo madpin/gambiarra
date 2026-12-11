@@ -197,6 +197,12 @@ function PageSection({ tab, tabLoaded, groups, set, settings, update, regroup }:
         </>
       )}
 
+      {settings.groupShare.enabled && tab?.groupId !== undefined && tab.groupId !== -1 && (
+        <div class="row popup-actions">
+          <button onClick={() => open(`#groups/share?group=${tab.groupId}`)} title="Send this tab group to one person or several"><Icon name="link" size={16} /> Share this group</button>
+        </div>
+      )}
+
       {settings.autoGroup.enabled && regroup && (
         <div class="row popup-actions">
           <button onClick={() => chrome.runtime.sendMessage({ type: 'autoGroup:regroup' })} title="Put every open tab into the group it belongs to"><Icon name="layers" size={16} /> Regroup all tabs</button>

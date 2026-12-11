@@ -7,6 +7,7 @@ import { tabCountStyles } from '../lib/tab-count'
 import { countMatches } from '../lib/tab-matches'
 import type { GroupConfiguration } from '../lib/types'
 import { Groups, type SetGroups, useOpenTabUrls } from './Groups'
+import { GroupSharePage } from './GroupShare'
 import { Icon } from './icons'
 import { Keys } from './Keys'
 import { Choice, FeatureRow, PageHeader, Row, Section, Switch, Tabs } from './kit'
@@ -71,7 +72,7 @@ export function TabGroupsApp({ settings: s, update, toggle, tab, groups, set }: 
   const [search, setSearch] = useState('')
   const searchBox = useRef<HTMLInputElement>(null)
   const stats = useMemo(() => ({ patterns: groups.reduce((n, g) => n + g.matchers.length, 0), matched: countMatches(compileGroups(groups), urls).matched }), [groups, urls])
-  const current = tab === 'behavior' ? tab : 'groups'
+  const current = tab === 'behavior' || tab === 'share' ? tab : 'groups'
 
   // "/" or ⌘K searches, like in Auto-Group Tabs
   useEffect(() => {
@@ -105,7 +106,7 @@ export function TabGroupsApp({ settings: s, update, toggle, tab, groups, set }: 
           )
         }
       />
-      <Tabs base="groups" current={current} items={[{ id: 'groups', label: 'Groups', badge: groups.length || undefined }, { id: 'behavior', label: 'Behavior' }]} />
+      <Tabs base="groups" current={current} items={[{ id: 'groups', label: 'Groups', badge: groups.length || undefined }, { id: 'behavior', label: 'Behavior' }, { id: 'share', label: 'Share' }]} />
       {current === 'groups' ? (
         <>
           <Section>
@@ -113,6 +114,8 @@ export function TabGroupsApp({ settings: s, update, toggle, tab, groups, set }: 
           </Section>
           <Groups groups={groups} set={set} enabled={s.autoGroup.enabled} search={search} />
         </>
+      ) : current === 'share' ? (
+        <GroupSharePage s={s} toggle={toggle} />
       ) : (
         <Behavior s={s} update={update} toggle={toggle} groups={groups} set={set} />
       )}

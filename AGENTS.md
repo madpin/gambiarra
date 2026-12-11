@@ -42,6 +42,7 @@ Run `make` for the full list and `make status` for what is set up or out of date
 | `make e2e-full` | Same for the full build (page access, and that assistants cannot reach the extension). |
 | `make watch`, `make dev-browser` | Rebuild on change; a separate Chromium profile with the dev build loaded. |
 | `make update` | Rebuild and reload the user's installed copy (see rule 3). |
+| `make keyword K=gg` | The address bar keyword of the installed copy (default `g`); takes effect on the next `make update`. |
 | `make install-host` | One-time: register the native-messaging helper. The user does this, not you. |
 | `make bridge-log` | Follow the audit log of assistant calls. |
 

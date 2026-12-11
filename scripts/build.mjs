@@ -15,6 +15,7 @@ import { build as vite, createLogger } from 'vite'
 import { icon } from './icons.mjs'
 import { sourceHash } from './source-hash.mjs'
 import { manifest } from './manifest.mjs'
+import { DEFAULT_KEYWORD, isKeyword } from './keyword.mjs'
 
 /** What this build was made from, so `make status` can tell if the installed copy is behind the source */
 function stamp() {
@@ -37,6 +38,9 @@ const outArg = args.find(a => a.startsWith('--out='))?.slice(6)
 // --test: end-to-end build with host access to 127.0.0.1 (see manifest.mjs). Not for installing.
 const test = args.includes('--test')
 const full = args.includes('--full') || process.env.GAMBIARRA_FULL === '1'
+// --keyword=<k>: the address bar keyword (the installed copy passes the one `make keyword` chose; otherwise `g`)
+const keywordArg = args.find(a => a.startsWith('--keyword='))?.slice(10)
+const keyword = isKeyword(keywordArg) ? keywordArg : DEFAULT_KEYWORD
 
 for (const target of targets.length ? targets : ['chromium', 'gecko']) {
   const out = outArg ? resolve(outArg) : resolve(root, 'dist', target)
@@ -107,7 +111,7 @@ for (const target of targets.length ? targets : ['chromium', 'gecko']) {
   await mkdir(resolve(out, 'icons'), { recursive: true })
   for (const size of [16, 32, 48, 128]) await writeFile(resolve(out, 'icons', `${size}.png`), icon(size))
   await writeFile(resolve(out, 'build-info.json'), JSON.stringify({ ...stamp(), target, full, test }, null, 2))
-  await writeFile(resolve(out, 'manifest.json'), JSON.stringify(manifest(target, { full, test }), null, 2))
+  await writeFile(resolve(out, 'manifest.json'), JSON.stringify(manifest(target, { full, test, keyword }), null, 2))
 
   const { size } = await stat(resolve(out, 'background.js'))
   console.log(`${target}${full ? ' (full)' : ''}${test ? ' (test)' : ''}: ${outArg ? out : `dist/${target}`} (background.js ${(size / 1024).toFixed(1)} KB)`)

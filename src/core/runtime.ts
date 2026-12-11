@@ -30,7 +30,7 @@ import { normalizeSettings } from './settings'
 
 type Listener<A extends unknown[]> = (...args: A) => void
 export interface ChromeEvent<A extends unknown[]> {
-  addListener(callback: Listener<A>): void
+  addListener(callback: Listener<A>, filter?: never): void
   removeListener(callback: Listener<A>): void
 }
 
@@ -43,6 +43,8 @@ export interface FeatureApi<K extends FeatureId> {
    * only exists while it is enabled.
    */
   on<A extends unknown[]>(event: ChromeEvent<A>, handler: (...args: A) => unknown): void
+  /** The same, with the event's own filter (a `webNavigation` URL filter), so that only matching events wake the worker */
+  on<A extends unknown[], F>(event: { addListener(callback: Listener<A>, filter: F): void; removeListener(callback: Listener<A>): void }, handler: (...args: A) => unknown, filter: F): void
   /** Handle messages `{ type: '<feature>:<name>' }` sent by the UI */
   onMessage(name: string, handler: (payload: unknown) => unknown): void
 }
@@ -63,7 +65,11 @@ export interface Feature<K extends FeatureId = FeatureId> {
   changed?(api: FeatureApi<K>): void | Promise<void>
 }
 
-type Subscription = { event: ChromeEvent<never[]>; callback: Listener<never[]> }
+/** Events without a filter must not be given an `undefined` one (some Chrome events reject the extra argument) */
+const subscribe = (event: ChromeEvent<never[]>, callback: Listener<never[]>, filter: unknown) =>
+  filter === undefined ? event.addListener(callback) : event.addListener(callback, filter as never)
+
+type Subscription = { event: ChromeEvent<never[]>; callback: Listener<never[]>; filter?: unknown }
 
 class Host<K extends FeatureId> {
   readonly subscriptions: Subscription[] = []
@@ -77,11 +83,10 @@ class Host<K extends FeatureId> {
   ) {
     this.api = {
       settings: () => runtime.current[feature.id],
-      on: (event, handler) => {
-        const callback = (...args: never[]) => runtime.run(feature.id, () => handler(...(args as never)))
-        const subscription = { event, callback } as unknown as Subscription
-        this.subscriptions.push(subscription)
-        event.addListener(callback as never)
+      on: (event: ChromeEvent<never[]>, handler: (...args: never[]) => unknown, filter?: unknown) => {
+        const callback = (...args: never[]) => runtime.run(feature.id, () => handler(...args))
+        this.subscriptions.push({ event, callback, filter })
+        subscribe(event, callback, filter)
       },
       onMessage: (name, handler) => {
         this.messages.set(`${feature.id}:${name}`, handler)
@@ -92,7 +97,7 @@ class Host<K extends FeatureId> {
   attach() {
     if (this.attached) return
     this.attached = true
-    for (const { event, callback } of this.subscriptions) event.addListener(callback)
+    for (const { event, callback, filter } of this.subscriptions) subscribe(event, callback, filter)
   }
 
   detach() {

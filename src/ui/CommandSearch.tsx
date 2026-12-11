@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { loadSessions } from '../features/sessions/store'
 import { duplicateKey } from '../lib/duplicates'
 import { type Candidate, type SectionId, asAddress, fields, rank, urlText } from '../lib/fuzzy'
+import { type Page, flattenBookmarks, historyBoost, pageFields } from '../lib/page-search'
 import type { Session } from '../lib/sessions'
 import { type Tool, buildTools, openSettings, startTools } from './commandTools'
 import type { FeatureSettings } from '../core/settings'
@@ -17,7 +18,6 @@ import { Shortcut } from './Keys'
 
 const HISTORY_MAX = 5000
 
-type Page = { url: string; title: string }
 type Result =
   | { kind: 'tool'; tool: Tool }
   | { kind: 'tab'; tab: chrome.tabs.Tab }
@@ -30,14 +30,6 @@ type SectionKey = SectionId | 'open' | 'go'
 const sectionTitles: Record<SectionKey, string> = { open: 'Address', tools: 'Tools and apps', tabs: 'Open tabs', bookmarks: 'Bookmarks', history: 'History', go: 'Go' }
 
 const OWN = chrome.runtime.getURL('command.html')
-
-function flattenBookmarks(nodes: chrome.bookmarks.BookmarkTreeNode[], path: string[] = [], out: { page: Page; folder: string }[] = []) {
-  for (const n of nodes) {
-    if (n.url) out.push({ page: { url: n.url, title: n.title }, folder: path.join(' › ') })
-    if (n.children) flattenBookmarks(n.children, n.title ? [...path, n.title] : path, out)
-  }
-  return out
-}
 
 /** Everything it searches, read once, as far as the settings allow */
 function useSources(settings: FeatureSettings['commandCenter'], ready: boolean, from: number | undefined, givenTab: number | undefined, wake: boolean) {
@@ -59,11 +51,6 @@ function useSources(settings: FeatureSettings['commandCenter'], ready: boolean, 
     if (settings.tools) loadSessions().then(setSessions, () => {})
   }, [ready, wake])
   return { tabs, bookmarks, history, sessions, tab }
-}
-
-const pageFields = (title: string, url: string, extra?: string) => {
-  const { host, path } = urlText(url)
-  return fields({ text: title }, { text: host, weight: 0.85 }, { text: path, weight: 0.6, loose: false }, extra ? { text: extra, weight: 0.5, loose: false } : undefined)
 }
 
 function Favicon({ url, src }: { url?: string; src?: string }) {
@@ -94,7 +81,7 @@ export type SearchMode = 'window' | 'embedded' | 'popup'
  * `popup`: a box in the toolbar popup, which shows results only once something is typed and reads bookmarks and
  * history only once it is used.
  */
-export function CommandSearch({ mode, close, from, givenTab, autoFocus = true }: { mode: SearchMode; close: () => void; from?: number; givenTab?: number; autoFocus?: boolean }) {
+export function CommandSearch({ mode, close, from, givenTab, autoFocus = true, initialQuery = '' }: { mode: SearchMode; close: () => void; from?: number; givenTab?: number; autoFocus?: boolean; /** What to search for at once (from a site search shortcut in the address bar) */ initialQuery?: string }) {
   const { settings, ready } = useSettings()
   const cc = settings.commandCenter
   const embedded = mode === 'embedded'
@@ -102,7 +89,7 @@ export function CommandSearch({ mode, close, from, givenTab, autoFocus = true }:
   const [wake, setWake] = useState(!inPopup)
   const { tabs, bookmarks, history, sessions, tab } = useSources(cc, ready, from, givenTab, wake)
   const input = useRef<HTMLInputElement>(null)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const [selected, setSelected] = useState(0)
   const [status, setStatus] = useState<{ text: string; error?: boolean }>()
   const list = useRef<HTMLDivElement>(null)
@@ -138,7 +125,7 @@ export function CommandSearch({ mode, close, from, givenTab, autoFocus = true }:
         item: { kind: 'history', page: { url: h.url!, title: h.title ?? '' }, visits: h.visitCount ?? 0, last: h.lastVisitTime ?? 0 } as Result,
         fields: pageFields(h.title ?? '', h.url!),
         key: key(h.url),
-        boost: (1 + (h.visitCount ?? 0) + (h.typedCount ?? 0) * 2) * 0.5 ** ((now - (h.lastVisitTime ?? 0)) / (30 * 864e5)),
+        boost: historyBoost(h, now),
       })),
     } satisfies Record<SectionId, Candidate<Result>[]>
   }, [tools, tabs, bookmarks, history])

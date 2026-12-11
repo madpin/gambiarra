@@ -23,7 +23,7 @@ const bridgePermissions = [
 const fullPermissions = ['debugger', 'proxy']
 
 /** The manifest, per target browser. `full` adds the permissions that can't be optional. */
-export function manifest(target, { full = false, test = false } = {}) {
+export function manifest(target, { full = false, test = false, keyword = 'g' } = {}) {
   const base = {
     manifest_version: 3,
     name: full ? 'Gambiarra (full)' : 'Gambiarra',
@@ -49,6 +49,9 @@ export function manifest(target, { full = false, test = false } = {}) {
     // changes every browser session (what runtime.getURL gives), so sites cannot probe for the extension with a fixed one.
     // It also shows nothing in a frame without the one-time key the worker puts in its address (src/ui/command.tsx)
     web_accessible_resources: [{ resources: ['command.html'], matches: ['<all_urls>'], use_dynamic_url: true }],
+    // Address bar search: the keyword, then a space. Chrome reads it from here only, so the installed copy is built with
+    // the one chosen by `make keyword` (scripts/keyword.mjs); the release zip has `g`. Nothing runs while the feature is off.
+    omnibox: { keyword },
     commands: {
       'open-settings': {
         description: 'Open the Gambiarra settings',

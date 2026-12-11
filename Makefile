@@ -36,7 +36,7 @@ step = @printf '$(C)▸$(N) $(B)%s$(N)\n' '$(1)'
 note = @printf '  $(D)%s$(N)\n' '$(1)'
 
 .DEFAULT_GOAL := help
-.PHONY: help status doctor where setup update install-user install-cli uninstall-cli skills skills-copy skills-remove \
+.PHONY: help status doctor where setup update keyword install-user install-cli uninstall-cli skills skills-copy skills-remove \
         hooks install-host uninstall-host bridge-status bridge-log reload \
         install build build-full typecheck test e2e e2e-full check watch dev-browser zip deploy clean distclean
 
@@ -77,11 +77,15 @@ update: install-user reload ## After pulling or editing: rebuild, reinstall, and
 
 install-user: ## Build and copy the extension to the folder you load in your daily browser
 	$(call step,Building the extension$(if $(filter 1,$(FULL)), (full),))
-	@$(NODE) scripts/build.mjs chromium $(if $(filter 1,$(FULL)),--full) --out=dist/user
+	@$(NODE) scripts/build.mjs chromium $(if $(filter 1,$(FULL)),--full) --keyword="$$($(NODE) scripts/keyword.mjs)" --out=dist/user
 	@mkdir -p $(USER_DIR)
 	@rsync -a --delete dist/user/ $(USER_DIR)/
 	$(call ok,Installed to $(USER_DIR))
 	$(call note,First time: make where. After an update: make reload, or the reload icon on chrome://extensions.)
+
+keyword: ## The address bar keyword of your installed copy: make keyword K=gg (K=g for the default), then make update
+	@if [ -n "$(K)" ]; then $(NODE) scripts/keyword.mjs set "$(K)" >/dev/null && printf '$(G)✓$(N) Address bar keyword: %s. Run make update to use it.\n' "$(K)"; \
+	else printf 'Address bar keyword: %s  (change it: make keyword K=gg)\n' "$$($(NODE) scripts/keyword.mjs)"; fi
 
 reload: ## Reload the installed extension through the bridge (does nothing if it is not connected)
 	@if $(GB) status >/dev/null 2>&1; then \

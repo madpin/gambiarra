@@ -44,6 +44,7 @@ export const popupActionChoices: readonly { id: string; title: string }[] = [
   { id: 'do:stale', title: 'Put unused tabs away' },
   { id: 'do:save', title: 'Save window as a session' },
   { id: 'do:inbox', title: 'Send page to assistants' },
+  { id: 'do:share-group', title: 'Share this tab group' },
   { id: 'page:shortcuts', title: 'Keyboard shortcuts' },
 ]
 const MAX_ACTIONS = popupActionChoices.length

@@ -52,6 +52,8 @@ export type FeatureSettings = {
   tabRules: { enabled: boolean; rules: TabRule[] }
   /** Keyboard shortcut that copies a clean link to the current page */
   share: { enabled: boolean; stripTracking: boolean; format: LinkFormat }
+  /** Share a tab group with other people: a link (and a plain list of links) by email or the clipboard, and opening the links others send */
+  groupShare: { enabled: boolean }
   /** Double-click an empty part of a page: a compass whose eight directions run actions (needs access to all sites) */
   gestures: { enabled: boolean; actions: GestureActions }
   /** Save a window or a group of tabs under a name and open it again later (the sessions are stored on this computer) */
@@ -87,6 +89,8 @@ export type FeatureSettings = {
     /** How far back history goes */
     historyDays: number
   }
+  /** Type the keyword (`g`) and a space in the address bar: open tabs, bookmarks and history as you type (bookmarks and history need their permissions) */
+  addressBar: { enabled: boolean; tabs: boolean; bookmarks: boolean; history: boolean; web: boolean }
   /**
    * Lets a local code assistant drive the browser. Only the on/off switch is a
    * synced setting; the capabilities are per device (storage.local),
@@ -106,6 +110,7 @@ export const featureIds = [
   'autoClose',
   'tabRules',
   'share',
+  'groupShare',
   'gestures',
   'sessions',
   'duplicates',
@@ -114,6 +119,7 @@ export const featureIds = [
   'updateCheck',
   'backup',
   'commandCenter',
+  'addressBar',
   'bridge',
 ] as const satisfies readonly FeatureId[]
 
@@ -144,6 +150,7 @@ export const defaultSettings = (): FeatureSettings => ({
   autoClose: { enabled: false, rules: defaultCloseRules() },
   tabRules: { enabled: false, rules: [] },
   share: { enabled: false, stripTracking: true, format: 'url' },
+  groupShare: { enabled: false },
   gestures: { enabled: false, actions: defaultGestureActions() },
   sessions: { enabled: false },
   duplicates: { enabled: false, ...defaultDuplicateOptions() },
@@ -152,6 +159,7 @@ export const defaultSettings = (): FeatureSettings => ({
   updateCheck: { enabled: false },
   backup: { enabled: false, toDownloads: true, toHelper: false },
   commandCenter: { enabled: false, inPage: true, tools: true, tabs: true, bookmarks: true, history: true, web: true, historyDays: 90 },
+  addressBar: { enabled: false, tabs: true, bookmarks: true, history: true, web: true },
   bridge: { enabled: false },
 })
 
@@ -236,6 +244,7 @@ export function normalizeSettings(raw: unknown): FeatureSettings {
       stripTracking: bool(share, 'stripTracking', d.share.stripTracking),
       format: normalizeLinkFormat(share.format),
     },
+    groupShare: { enabled: bool(section('groupShare'), 'enabled', d.groupShare.enabled) },
     gestures: { enabled: bool(section('gestures'), 'enabled', d.gestures.enabled), actions: normalizeGestureActions(section('gestures').actions) },
     sessions: { enabled: bool(section('sessions'), 'enabled', d.sessions.enabled) },
     duplicates: {
@@ -265,6 +274,13 @@ export function normalizeSettings(raw: unknown): FeatureSettings {
       history: bool(commandCenter, 'history', d.commandCenter.history),
       web: bool(commandCenter, 'web', d.commandCenter.web),
       historyDays: historyDayChoices.includes(Number(commandCenter.historyDays)) ? Number(commandCenter.historyDays) : d.commandCenter.historyDays,
+    },
+    addressBar: {
+      enabled: bool(section('addressBar'), 'enabled', d.addressBar.enabled),
+      tabs: bool(section('addressBar'), 'tabs', d.addressBar.tabs),
+      bookmarks: bool(section('addressBar'), 'bookmarks', d.addressBar.bookmarks),
+      history: bool(section('addressBar'), 'history', d.addressBar.history),
+      web: bool(section('addressBar'), 'web', d.addressBar.web),
     },
     bridge: { enabled: bool(section('bridge'), 'enabled', d.bridge.enabled) },
   }

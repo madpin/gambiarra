@@ -110,7 +110,7 @@ test('the home page is a portal to the apps, and every feature is a row in one s
 
 test('home lists every feature in expandable groups, each with its switch; folding is remembered', async ({ probe }) => {
   const group = (name: string) => probe.locator('.section.foldable').filter({ has: probe.locator('.section-toggle', { hasText: name }) })
-  for (const [name, switches] of [['Tab groups', 5], ['Tabs', 5], ['Search', 1], ['Page actions', 2], ['Bookmarks', 1], ['Assistants', 1]] as const) {
+  for (const [name, switches] of [['Tab groups', 6], ['Tabs', 5], ['Search', 2], ['Page actions', 2], ['Bookmarks', 1], ['Assistants', 1]] as const) {
     await expect(group(name)).toBeVisible()
     await expect(group(name).getByRole('switch')).toHaveCount(switches)
     await expect(group(name).locator('.section-toggle')).toHaveAttribute('aria-expanded', 'true')
@@ -118,7 +118,7 @@ test('home lists every feature in expandable groups, each with its switch; foldi
   // A switch on the home page is the real one
   await probe.getByRole('switch', { name: 'Tab count' }).check()
   await expect.poll(async () => (await stored(probe))?.tabCount?.enabled).toBe(true)
-  await expect(group('Tab groups')).toContainText('1 of 5 on')
+  await expect(group('Tab groups')).toContainText('1 of 6 on')
 
   // Fold a group: its rows are hidden, the state is kept after a reload
   await group('Tab groups').locator('.section-toggle').click()

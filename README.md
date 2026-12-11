@@ -88,6 +88,7 @@ computer. See [the bridge setup](#set-up-the-browser-bridge) under Develop.
 | **Collapse groups** | Folds the groups you are not using: after a delay, when you open a new tab, when you close one, or whenever you switch groups. The group you are in never folds. |
 | **Sort tabs in groups** | Keeps each group's tabs in order: by title, address, domain, or a regular expression of your own. You set it per group. |
 | **Tab count** | Shows how many tabs a group holds in its title, e.g. “News (3)”, in the style you choose. |
+| **Share tab groups** | Send an open tab group to one person or several: your mail app opens with the recipients filled in and a message listing the links, or copy the message or a link and paste it anywhere. The link opens the whole group (same name and color, after you click) for people with Gambiarra and this feature on; anyone else lands on this page. No server or account: the group travels in the part of the link after `#`, which never reaches GitHub. Paste a link, a whole message, or any list of links on Tab groups → Share to open it as one group. |
 
 The group manager has colored cards and pattern pills that show how many open tabs each pattern matches. It also has search,
 a URL tester, presets, suggested groups worked out from the tabs you have open (groups you made by hand, projects: a
@@ -119,6 +120,7 @@ Anything Gambiarra closes in bulk is saved to a session first.
 
 | Feature | What it does |
 | --- | --- |
+| **Address bar search** | Type <kbd>g</kbd> and a space in the address bar, then a few letters: your open tabs, bookmarks and history appear as suggestions, found the same fuzzy way as in the command center. Enter on an open tab switches to it; Enter on what you typed opens the best match, an address, or a web search. You choose what it searches. Another keyword: `make keyword K=gg` then `make update` (the browser reads it when the extension is built), or add a Chrome site search with any shortcut that opens the command center already searching (Search settings show the address). |
 | **Command center** | <kbd>⌥ Option</kbd> <kbd>⇧ Shift</kbd> <kbd>K</kbd> opens a search box over the page you are on (or in a small window, on pages no extension may draw on, or if you prefer). It finds Gambiarra's tools and apps first (switch a feature, regroup tabs, close duplicates, save the window, copy the link, open a saved session, any settings page), then your open tabs, bookmarks and history. Fuzzy: words in any order, letters with gaps (“gthb”), and words of four letters or more even with a typo (“gihtub”). Enter on a page that is already open shows its tab instead of opening it again; an address opens as one, and anything else can go to your search engine. Choose what it searches (tools, tabs, bookmarks, history and how far back, the web). |
 
 ## Page actions
