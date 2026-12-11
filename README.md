@@ -90,8 +90,9 @@ computer. See [the bridge setup](#set-up-the-browser-bridge) under Develop.
 | **Tab count** | Shows how many tabs a group holds in its title, e.g. “News (3)”, in the style you choose. |
 
 The group manager has colored cards and pattern pills that show how many open tabs each pattern matches. It also has search,
-a URL tester, presets, suggested groups worked out from the tabs you have open (groups you made by hand, local pages,
-busy sections of a site, sites with several tabs), a guide to how patterns work, hints for patterns that probably miss
+a URL tester, presets, suggested groups worked out from the tabs you have open (groups you made by hand, projects: a
+repository, a Jira project, a name across your repo, dev server and docs; words several sites share; environments like
+staging; busy sections of a site; sites with several tabs), a guide to how patterns work, hints for patterns that probably miss
 what you meant (`*eve*` only looks at site names), and drag and drop to reorder. You can import and export
 group files, and files exported by the original [Auto-Group Tabs](https://github.com/madpin/auto-group-tabs) import
 unchanged. A guided hand-over finds that extension, imports its groups and can switch it off.

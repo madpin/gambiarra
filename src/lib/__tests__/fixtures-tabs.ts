@@ -1,0 +1,33 @@
+import type { OpenTab } from '../group-suggest'
+
+/** A realistic morning: a project across sites, Jira, environments, docs, and the usual noise */
+export const morning: OpenTab[] = [
+  { url: 'https://github.com/madpin/gambiarra', title: 'madpin/gambiarra: Small, fast productivity tools · GitHub' },
+  { url: 'https://github.com/madpin/gambiarra/issues/12', title: 'Popup is cut off · Issue #12 · madpin/gambiarra · GitHub' },
+  { url: 'https://github.com/madpin/gambiarra/pulls', title: 'Pull requests · madpin/gambiarra · GitHub' },
+  { url: 'https://github.com/notifications', title: 'Notifications · GitHub' },
+  { url: 'https://github.com/vitejs/vite/issues/9000', title: 'HMR breaks · Issue #9000 · vitejs/vite · GitHub' },
+  { url: 'http://localhost:5173/', title: 'Gambiarra — dev' },
+  { url: 'https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit', title: 'Gambiarra roadmap 2027 - Google Docs' },
+  { url: 'https://acme.atlassian.net/browse/PAY-101', title: '[PAY-101] Refund flow fails - Jira' },
+  { url: 'https://acme.atlassian.net/browse/PAY-117', title: '[PAY-117] Add retries - Jira' },
+  { url: 'https://acme.atlassian.net/wiki/spaces/PAY/pages/123/Payments+architecture', title: 'Payments architecture - PAY - Confluence' },
+  { url: 'https://app.slack.com/client/T01/C02', title: 'payments-team (Channel) - Acme - Slack' },
+  { url: 'https://grafana.staging.acme.io/d/abc/payments', title: 'Payments - Dashboards - Grafana' },
+  { url: 'https://api-staging.globex.com/health', title: 'health' },
+  { url: 'https://staging.initech.dev/login', title: 'Sign in' },
+  { url: 'https://developer.chrome.com/docs/extensions/reference/api/tabGroups', title: 'chrome.tabGroups | API | Chrome for Developers' },
+  { url: 'https://devdocs.io/javascript/', title: 'JavaScript documentation — DevDocs' },
+  { url: 'https://docs.python.org/3/library/asyncio.html', title: 'asyncio — Asynchronous I/O — Python 3.13 documentation' },
+  { url: 'https://docs.github.com/en/actions', title: 'GitHub Actions documentation - GitHub Docs' },
+  { url: 'https://www.youtube.com/watch?v=abc', title: 'Lofi beats to code to - YouTube' },
+  { url: 'https://www.youtube.com/watch?v=def', title: 'UTF-8 explained in 10 minutes - YouTube' },
+  { url: 'https://news.ycombinator.com/item?id=1', title: 'ISO-8601 is the only date format | Hacker News' },
+  { url: 'https://www.bbc.co.uk/news/world-1', title: 'World news - BBC News' },
+  { url: 'https://www.google.com/search?q=gambiarra+chrome+extension', title: 'gambiarra chrome extension - Google Search' },
+  { url: 'https://mail.google.com/mail/u/0/#inbox', title: 'Inbox (3) - me@example.com - Gmail' },
+  { url: 'https://stackoverflow.com/questions/1/how-to-group-tabs', title: 'How to group tabs in Chrome? - Stack Overflow' },
+  { url: 'https://figma.com/file/XYZ123abc456/Payments-redesign', title: 'Payments redesign – Figma' },
+  { url: 'http://127.0.0.1:8080/page', title: 'Page /x' },
+  { url: 'http://127.0.0.1:8080/other', title: 'Page /y' },
+]

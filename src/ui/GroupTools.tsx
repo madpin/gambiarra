@@ -38,7 +38,7 @@ export function OpenTabSuggestions({ groups, set }: { groups: GroupConfiguration
     let stale = false
     void Promise.all([chrome.tabs.query({}), chrome.tabGroups.query({})]).then(([tabs, browserGroups]) => {
       if (stale) return
-      const open = tabs.flatMap(t => (t.url ? [{ url: t.url, groupId: t.groupId >= 0 ? t.groupId : undefined }] : []))
+      const open = tabs.flatMap(t => (t.url ? [{ url: t.url, title: t.title, groupId: t.groupId >= 0 ? t.groupId : undefined }] : []))
       setSuggestions(suggestGroups(open, groups, browserGroups))
     })
     return () => void (stale = true)
@@ -49,15 +49,19 @@ export function OpenTabSuggestions({ groups, set }: { groups: GroupConfiguration
   return (
     <div class="card">
       <b>Suggested groups</b>
-      <div class="muted">From the tabs you have open that no group catches yet: groups you made by hand, local pages, busy sections of a site, and sites with several tabs.</div>
+      <div class="muted">From the tabs you have open that no group catches yet: groups you made by hand, projects (a repository, a Jira project, a name in addresses and titles across sites), words several sites share, environments like staging, busy sections of a site, and sites with several tabs.</div>
       <div class="suggestions">
         {suggestions.map(s => (
           <div class="suggestion" key={s.id} style={{ '--g': colorHex[s.color] }}>
             <span class="gdot" aria-hidden="true" style={{ background: colorHex[s.color] }} />
             <div class="suggestion-text">
               <div><b>{s.title}</b> <span class="muted small">· {s.reason}</span></div>
-              <div class="small" title={s.urls.join('\n')}>
-                {s.patterns.map(p => <code key={p}>{p}</code>)} <span class="muted">catches {s.urls.length} open {s.urls.length === 1 ? 'tab' : 'tabs'}</span>
+              <div class="small">
+                {s.patterns.map(p => <code key={p}>{p}</code>)}{' '}
+                <details class="suggestion-tabs">
+                  <summary class="muted">catches {s.urls.length} open {s.urls.length === 1 ? 'tab' : 'tabs'}</summary>
+                  <ul>{s.titles.map((t, i) => <li key={s.urls[i]} title={s.urls[i]}>{t}</li>)}</ul>
+                </details>
               </div>
             </div>
             <button onClick={() => create(s)}><Icon name="plus" size={14} /> Create</button>

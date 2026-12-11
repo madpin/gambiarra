@@ -485,6 +485,14 @@ switch; the feature's own settings unfold underneath while it is on) and `Choice
 first passes its own toggle handler (`src/ui/toggles.ts`). Addresses (`#groups/behavior`) are parsed by `src/ui/route.ts`, which
 also keeps the old per-feature addresses working. A groups file dropped anywhere in the settings is queued for the importer.
 
+**Suggested groups** (`lib/group-suggest.ts`, words in `lib/tab-terms.ts`) are computed in the page from the open tabs, never in the
+worker. Groups match addresses only, so titles decide what belongs together and what to call it, while every suggestion is URL
+patterns; a tab that belongs only by its title gets a pattern for that page. Hand-made browser groups come first; every other idea
+(project, shared word, host word, busy section) is scored, with the number of different sites weighing most, and taken in turn,
+each claiming only free tabs. Whole sites and local pages are tried last, as "the rest". Words that could stand for anything are
+dropped by a stoplist, by an id test, and by frequency (a word in over 40% of the tabs). Host words match whole host labels by a
+regex, because a wildcard like `*dev*` would catch `developer.chrome.com`; no suggested pattern may trigger the pattern guide's hint.
+
 ## Adding a feature
 
 1. Add its settings (with defaults and normalization) to `src/core/settings.ts`.

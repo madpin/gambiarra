@@ -5,6 +5,16 @@ and the project follows [Semantic Versioning](https://semver.org/) once it has a
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-11
+
+### Changed
+- **Smarter suggested groups** (Tab groups, and the welcome tour). Besides groups made by hand, busy sections and whole sites, they now find:
+  - **Projects**: a repository (`github.com/madpin/gambiarra` and its issues), a Jira project from its issue keys (`PAY-101`, `PAY-117`: one group for `/\bPAY-\d+\b/`), and a name that shows up across sites, in addresses and titles alike: the repository, the dev server titled “Gambiarra — dev”, the Google Doc “Gambiarra roadmap”, a search for it.
+  - **Words several sites share**, in their titles or addresses (“Payments” in Confluence, Grafana, Figma and a Slack channel).
+  - **Words inside host names**, like environments: `staging.initech.dev` and `api-staging.globex.com` make “Staging”. They match whole parts of a host only, so “dev” never catches `developer.chrome.com` or `devdocs.io`.
+- Every idea gets a score, and the number of different sites is what counts most; whole sites and local pages take what is left. Noise is filtered: app names at the end of titles (“- Google Docs”, “· GitHub”), words every app uses, ids and hashes, look-alike keys (UTF-8, ISO-8601, SHA-256), and any word in too many of your tabs.
+- A tab that belongs only by its title (a doc, a dev server) gets a pattern for that page, and the suggestion says so. Each suggestion lists the tabs it would catch, by title.
+
 ## [0.12.0] - 2026-12-10
 
 ### Added
