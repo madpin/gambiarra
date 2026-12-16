@@ -8,7 +8,7 @@
  */
 import preact from '@preact/preset-vite'
 import { build as esbuild } from 'esbuild'
-import { mkdir, rm, writeFile, stat } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { execSync } from 'node:child_process'
 import { build as vite, createLogger } from 'vite'
@@ -71,9 +71,16 @@ for (const target of targets.length ? targets : ['chromium', 'gecko']) {
     format: 'iife',
     target: 'chrome120',
     legalComments: 'none',
-    define: { __TARGET__: JSON.stringify(target), __TEST__: JSON.stringify(test) },
+    define: { __TARGET__: JSON.stringify(target), __TEST__: JSON.stringify(test), __FULL__: JSON.stringify(full) },
     pure: ['console.debug'],
   })
+
+  if (!full) {
+    const worker = await readFile(resolve(out, 'background.js'), 'utf8')
+    const forbidden = /Runtime\.evaluate|chrome\.debugger|Page\.captureScreenshot|ext\.(?:eval|cdp|screenshot)\b/
+    const match = worker.match(forbidden)
+    if (match) throw new Error(`Lean worker contains full-build page driver code: ${match[0]}`)
+  }
 
   // Applies the theme before the first paint: a classic script in <head> of the extension's pages
   await esbuild({

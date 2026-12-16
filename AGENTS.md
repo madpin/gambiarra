@@ -36,6 +36,7 @@ Run `make` for the full list and `make status` for what is set up or out of date
 
 | Command | Does |
 | --- | --- |
+| `make store` | Build the Chrome Web Store upload ZIP and regenerate the listing images. |
 | `make check` | Typecheck, unit tests, build. Run before committing. |
 | `make test` / `make typecheck` | Vitest / `tsc --noEmit`. |
 | `make e2e` | Real Chromium via Playwright (needs `npx playwright install chromium`). Wipes `dist/chromium`. |

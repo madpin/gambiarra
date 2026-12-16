@@ -45,6 +45,9 @@ Built for Chromium browsers (Chrome, Edge, Brave, Arc). A Firefox build is produ
 
 ## Install
 
+**Install from the Chrome Web Store.** The Store assigns its own extension ID. The GitHub download uses the ID from its
+manifest key, so settings are separate. To use the bridge with the Store copy, see [bridge setup](#set-up-the-browser-bridge).
+
 **[⬇ Download gambiarra-chromium.zip](https://github.com/madpin/gambiarra/releases/latest/download/gambiarra-chromium.zip)** (the latest release; all versions are on the [releases page](https://github.com/madpin/gambiarra/releases)).
 
 1. **Unzip it** into a folder you will keep, e.g. `Documents/Gambiarra`. The browser loads the extension from that folder, so
@@ -253,20 +256,25 @@ sign-in wall, a page that tries to give orders, …).
 
 ## Privacy and permissions
 
-- Nothing leaves your computer. There is no server, no analytics, and no account. The one exception is optional and off by
-  default: *Tell me about new versions* asks GitHub once a day for the latest release, the same request as opening the releases page.
+- Gambiarra has no account, analytics, or telemetry. Optional update checks contact GitHub, bookmark link checks contact the
+  bookmarked sites, and favicons can load from their hosts. Sharing sends links where you choose. Shared group details travel in
+  the link's fragment, which the browser does not send to GitHub. See the [privacy policy](docs/privacy.html).
 - Feature settings and groups sync with your browser profile. Sessions, the bridge configuration and the appearance stay on
   each computer.
 - Permissions that only some features need are asked for when you switch those features on: clipboard for the share
   shortcut, all sites for gestures, bookmarks for the organizer, notifications for the update check, bookmarks, history and search for
   the command center (which reads them only on this computer, when you open it).
-- The extension ID is fixed, so the bridge helper only ever answers this extension.
+- The bridge helper only accepts connections from registered extension IDs. Unpacked builds use a fixed ID.
 
 ## Develop
 
 Building from source is for working on Gambiarra, or for the browser bridge. It needs Node 22 or newer (see `.nvmrc`).
 
 ### Set up the browser bridge
+
+**Chrome Web Store copy.** From the GitHub checkout, run `make install-cli`, then
+`gambiarra install-host --id <store extension id>`. Find the Store ID on `chrome://extensions` with Developer mode enabled.
+`make install-host` by itself registers the ID from the GitHub copy's manifest key. The two IDs have separate settings.
 
 ```bash
 git clone https://github.com/madpin/gambiarra.git

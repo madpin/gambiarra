@@ -1,18 +1,15 @@
 /**
- * Publishes the version in package.json as a GitHub release: `make deploy` (`make deploy DRY=1` checks and builds only).
+ * Publishes the current version to GitHub with `make deploy`. Set DRY=1 to check and package only.
  *
- * Checks first, publishes nothing until every check passed:
- *   on main, nothing uncommitted, nothing to pull; a CHANGELOG section for the version; no tag or release for it yet;
- *   the lockfile resolves only from the public npm registry; `make check` passes; the zip is the lean, non-test build
- *   of this version.
- * Then: pushes main, tags vX.Y.Z, pushes the tag, and creates the release with the zip and notes (install steps, then
- * the version's CHANGELOG section). The "Tell me about new versions" check in the extension finds it from there.
- * Last, `make update` rebuilds and reloads the copy installed in your own browser, when there is one.
+ * Checks for a clean, up-to-date main, a changelog entry, a new tag and release, and a public npm lockfile.
+ * Runs `make check`, then packages the lean, non-test Chromium build through release-zip.mjs.
+ * Pushes main and the version tag, creates the release with its notes and ZIP, then updates the installed copy if present.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { buildLeanChromium, version, writeReleaseZip } from './release-zip.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 const dry = process.argv.includes('--dry-run')
@@ -35,7 +32,6 @@ const tryRun = (cmd, args) => {
 }
 const show = (cmd, args) => execFileSync(cmd, args, { cwd: root, stdio: 'inherit' })
 
-const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
 const tag = `v${version}`
 const zip = join(root, 'dist', 'gambiarra-chromium.zip')
 
@@ -76,13 +72,9 @@ ok('The lockfile uses the public npm registry only')
 step('make check')
 show('make', ['check'])
 step('Building the release zip (lean)')
-run(process.execPath, ['scripts/build.mjs', 'chromium'])
-const info = JSON.parse(readFileSync(join(root, 'dist', 'chromium', 'build-info.json'), 'utf8'))
-const built = JSON.parse(readFileSync(join(root, 'dist', 'chromium', 'manifest.json'), 'utf8')).version
-if (info.full || info.test) fail('The build is not the lean, non-test one')
-if (built !== version) fail(`The build says ${built}, package.json says ${version}`)
-rmSync(zip, { force: true })
-run('zip', ['-qr', zip, '.'], { cwd: join(root, 'dist', 'chromium') })
+const build = join(root, 'dist', 'chromium')
+buildLeanChromium(build)
+writeReleaseZip(build, zip)
 ok(`dist/gambiarra-chromium.zip (${Math.round(readFileSync(zip).length / 1024)} KB)`)
 
 const notes = `## Install

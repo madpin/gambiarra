@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gambiarra Privacy Policy</title>
+  <style>
+    :root { color-scheme: light dark; font: 100%/1.65 system-ui, sans-serif; background: Canvas; color: CanvasText; }
+    body { margin: 0; }
+    main { max-width: 68ch; margin: auto; padding: clamp(24px, 6vw, 72px) 24px; }
+    h1, h2 { line-height: 1.2; text-wrap: balance; }
+    h1 { font-size: clamp(2rem, 6vw, 3rem); margin: 0; }
+    h2 { font-size: 1.3rem; margin-top: 2rem; }
+    li + li { margin-top: .65rem; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Gambiarra Privacy Policy</h1>
+  <p>Effective <time datetime="2026-12-16">16 December 2026</time></p>
+  <p>Gambiarra manages tabs and related browser data. There is no Gambiarra account, advertising, analytics, or telemetry. The extension sends no user data to developer-operated servers.</p>
+
+  <h2>Data in your browser and backups</h2>
+  <p>Tab addresses, titles, activity, bookmarks, and history are used for features you enable, such as grouping, saved sessions, and search. Chrome sync storage holds feature settings and group rules, which can sync through your Google account when browser sync is active. Local extension storage holds data such as saved sessions, appearance and popup preferences, removed bookmarks, per-device bridge permissions, activity and inbox items, saved page-reading recipes, and update status. Session storage keeps temporary state, and page-local storage caches appearance and interface preferences.</p>
+  <p>If you enable backups, Gambiarra writes settings, groups, appearance, popup preferences, and saved sessions to <code>Downloads/Gambiarra/gambiarra-backup.json</code>, to the optional local backup helper, or both. The helper uses native messaging to write and restore files and keeps the latest backup and daily copies for about two weeks. Bridge permission settings are excluded from backups.</p>
+
+  <h2>When the browser contacts other services</h2>
+  <ul>
+    <li>The optional daily update check requests latest-release metadata from GitHub's API without cookies. It can notify you of a newer release and open the GitHub release or download link when you choose it.</li>
+    <li>When you check bookmarks for broken links, Gambiarra sends HEAD requests and can fall back to GET requests. It omits credentials, follows redirects, and skips local and intranet addresses when choosing what to check. The destination can see the requested URL and ordinary network metadata.</li>
+    <li>The popup and command center may display favicons using URLs supplied by Chrome, which can cause requests to the icon hosts. The bridge's favicon helper uses Chrome's internal favicon endpoint and returns a status, size, and hash.</li>
+    <li>Tab-group sharing can copy links or hand recipients and a draft to your mail app. The group is encoded after <code>#</code> in a GitHub link. A normal HTTP request to GitHub omits that fragment. Anyone you send the complete link to can read its group information.</li>
+    <li>Web search sends your query to your default search engine. Opening and restoring pages, navigating, and requesting downloads contact their destinations through Chrome, including when you authorize an assistant to perform those actions.</li>
+  </ul>
+
+  <h2>Optional assistant bridge</h2>
+  <p>The bridge is off initially. When enabled with its separately installed helper, it uses Chrome native messaging and a local user-only socket. You choose capabilities and can limit which ones a client may use. Depending on what you allow, a client can access tabs, page text and images, screenshots, notes and selections you send, bookmarks and Reading List entries, browsing history, top sites, and recently closed tabs and windows. Separate capabilities allow it to read or change cookies (including login sessions), manage downloads or installed extensions, clear browser data, change privacy and site content settings, or read system information such as CPU, memory, displays, storage, and idle status. If allowed, it can also keep the computer awake, show notifications, and run searches with your default search engine. Access to page content can include personal information displayed on the page. The client runs separately and may submit what it receives to its own service. Its own privacy terms apply. The full sideloaded edition also has an optional page-driving capability that can make a same-site request with the page's signed-in session. That capability is unavailable in the Store edition.</p>
+  <p>Bridge activity is recorded locally. Logs include client names, calls, outcomes, and shortened arguments or targets, which can include URLs or other data supplied in a call. The native helper writes a local audit log, by default at <code>~/.local/state/gambiarra/bridge.log</code>.</p>
+
+  <h2>Removal and contact</h2>
+  <p>Uninstalling removes the extension's browser storage. Backup and export files, shared copies, and separately installed helpers and their logs can remain. You can delete those local files separately.</p>
+  <p>Gambiarra uses data for the features described here. It does not sell user data or use it for unrelated purposes or lending decisions. Its use of information received from Google APIs follows the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
+  <p>For privacy questions, contact the maintainer through <a href="https://github.com/madpin/gambiarra/issues">GitHub Issues</a>.</p>
+</main>
+</body>
+</html>

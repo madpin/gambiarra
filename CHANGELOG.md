@@ -5,6 +5,15 @@ and the project follows [Semantic Versioning](https://semver.org/) once it has a
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-16
+
+### Added
+- Chrome Web Store submission kit with a lean upload package, reproducible listing images, dashboard copy and a privacy policy.
+
+### Changed
+- The manifest description now matches the Chrome Web Store summary in every build.
+- The lean build excludes DevTools-backed page scripting, screenshots, and network inspection at compile time.
+
 ## [0.16.0] - 2026-12-16
 
 ### Added

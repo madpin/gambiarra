@@ -38,7 +38,7 @@ note = @printf '  $(D)%s$(N)\n' '$(1)'
 .DEFAULT_GOAL := help
 .PHONY: help status doctor where setup update keyword install-user install-cli uninstall-cli skills skills-copy skills-remove \
         hooks install-host uninstall-host bridge-status bridge-log reload \
-        install build build-full typecheck test e2e e2e-full check watch dev-browser zip deploy clean distclean
+        install build build-full typecheck test e2e e2e-full check watch dev-browser zip deploy store clean distclean
 
 ##@ Start here
 
@@ -179,6 +179,9 @@ dev-browser: build ## A separate Chromium with its own profile and dist/chromium
 
 deploy: ## Publish the version in package.json: checks, pushes main, tags it, GitHub release with the zip, then make update (DRY=1: checks only)
 	@$(NODE) scripts/deploy.mjs $(if $(DRY),--dry-run)
+
+store: ## Build the Chrome Web Store zip and regenerate the listing images
+	@$(NODE) scripts/store.mjs
 
 ##@ Housekeeping
 

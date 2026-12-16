@@ -15,11 +15,14 @@
 import type { Feature } from '../../core/runtime'
 import { HOST_NAME, explainLinkError } from '../../lib/bridge'
 import { cancelAsk } from './ask'
-import { type Command, detachAll, execute, watchDetach } from './commands'
+import { type Command, execute } from './commands'
+import { detachAll, forgetDetached } from './page-driver'
 import { notify } from '../shared/notify'
 import { clearInbox, removeFromInbox, sendTab } from './inbox'
 import { deletePageApi, savePageApi } from './page-apis'
 import { loadBridgeConfig, setBridgeLink } from './store'
+
+declare const __FULL__: boolean
 
 const ALARM = 'gambiarra:bridge:reconnect'
 
@@ -92,7 +95,7 @@ export const bridge: Feature<'bridge'> = {
       if (alarm.name === ALARM) return connect()
     })
     on(chrome.runtime.onStartup, () => connect())
-    watchDetach()
+    if (__FULL__ && chrome.debugger) on(chrome.debugger.onDetach, forgetDetached)
     // Hand-offs to assistants (the inbox), only while the bridge is on. The popup: the tab it is about, a note, the
     // selection it read (activeTab). The shortcut (none set by default, chrome://extensions/shortcuts) sends the page shown.
     onMessage('inboxAdd', async payload => {
@@ -131,7 +134,7 @@ export const bridge: Feature<'bridge'> = {
   },
   async deactivate() {
     disconnect()
-    detachAll()
+    if (__FULL__) detachAll()
     // A question still open in the browser closes as unanswered
     cancelAsk()
     setBadge('')

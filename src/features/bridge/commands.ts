@@ -3,7 +3,7 @@
  * in lib/bridge has allowed it. Everything is logged, refused calls included.
  */
 import { CONFIRM_CHOICES, RECIPE_RUN_S, TOO_SHORT, callSecondsLeft, type Targets, clampAskSeconds, cleanDetails, cleanQuestion, confirmRoute, describeConfirm, normalizeChoices } from '../../lib/ask'
-import { type BridgeConfig, availableCapabilities, checkCallFor, cleanClient, describeAccess, describeTarget, effectiveCapabilities, guardCdp, isProtectedTab, isProtectedUrl, needsConfirm, summarizeArgs } from '../../lib/bridge'
+import { type BridgeConfig, availableCapabilities, capabilityById, capabilityFor, checkCallFor, cleanClient, describeAccess, describeTarget, effectiveCapabilities, isProtectedUrl, needsConfirm, summarizeArgs } from '../../lib/bridge'
 import { featureNeeds, planSettingsPatch, snapshot, upsertGroups } from '../../lib/config'
 import { parseGroups } from '../../lib/groups'
 import { type Recipe, checkRecipeRun, listRecipes, recipeNeedsConfirm } from '../../lib/recipes'
@@ -15,7 +15,7 @@ import { AskError, askUser } from './ask'
 import { listInbox, removeFromInbox } from './inbox'
 import { planRecipe, runRecipe } from './recipes'
 import { readSelection } from './selection'
-import { overlayTab } from '../command-center'
+import { refuseOverlay } from './page-overlay'
 import { recordBridgeCall } from './store'
 import { closesOnlyOwnTabs, forgetTabs, recordOwnTabs } from './own-tabs'
 import { assistantWork } from '../shared/assistant-activity'
@@ -24,60 +24,15 @@ import { removedKey } from '../../lib/bookmarks'
 import { openedTabIds, tabIdsOf } from '../../lib/own-tabs'
 import { checkDefinition, describePageApi, fillTemplate, findPageApi, upsertPageApi } from '../../lib/page-api'
 import type { ExtractKind } from '../../extract/entry'
-import { apiDiscover, pageFetch } from './discover'
+import { pageDrivers } from './page-driver'
 import { deletePageApi, loadPageApis, savePageApi } from './page-apis'
+
+declare const __FULL__: boolean
 
 /** `ask`: confirm a destructive call in the browser. `timeout`: the seconds the helper waits for the answer. */
 export type Command = { id: string; path: string; args?: unknown[]; confirm?: boolean; ask?: boolean; timeout?: number; client?: string }
 /** `confirmed: 'browser'`: the user said yes in the browser, for the helper's log */
 export type Reply = { id: string; ok: boolean; result?: unknown; error?: string; code?: string; target?: string; confirmed?: 'browser' }
-
-const CDP_IDLE_MS = 30_000
-const cdpTimers = new Map<number, ReturnType<typeof setTimeout>>()
-
-async function cdp(tabId: number, method: string, params: Record<string, unknown> = {}): Promise<any> {
-  if (!chrome.debugger) throw new Error('Page access needs the full build of Gambiarra (make build-full)')
-  // Re-checked on every call: a tab can be navigated to a protected page after it was attached
-  const tab = await chrome.tabs.get(tabId)
-  if (isProtectedTab(tab)) {
-    const shown = isProtectedUrl(tab.url) ? tab.url : tab.pendingUrl
-    throw new Error('Page access is refused for extension pages, browser pages and local files (the tab shows ' + (shown ? new URL(shown).protocol : 'no URL') + ')')
-  }
-  await refuseOverlay(tabId)
-  // Code sent to the page checks again inside it, where a navigation cannot race the check; methods that reach past
-  // the page shown now (scripts for the next documents, breakpoints, other targets) are refused (lib/bridge guardCdp)
-  const guarded = guardCdp(String(method), params ?? {})
-  if (!guarded) throw new Error(`Refused: ${String(method).slice(0, 80)} can reach past the page shown now (the extension's own pages included), so it is not allowed`)
-  params = guarded
-  if (!cdpTimers.has(tabId)) await chrome.debugger.attach({ tabId }, '1.3')
-  clearTimeout(cdpTimers.get(tabId))
-  cdpTimers.set(tabId, setTimeout(() => chrome.debugger.detach({ tabId }).catch(() => {}), CDP_IDLE_MS))
-  return await chrome.debugger.sendCommand({ tabId }, method, params)
-}
-
-export function detachAll() {
-  if (!chrome.debugger) return
-  for (const [tabId, timer] of cdpTimers) {
-    clearTimeout(timer)
-    chrome.debugger.detach({ tabId }).catch(() => {})
-  }
-  cdpTimers.clear()
-}
-
-/** Chrome drops a session on its own (tab closed, DevTools opened): forget it so the next call re-attaches */
-export function watchDetach() {
-  if (!chrome.debugger) return
-  chrome.debugger.onDetach.addListener(source => {
-    if (source.tabId === undefined) return
-    clearTimeout(cdpTimers.get(source.tabId))
-    cdpTimers.delete(source.tabId)
-  })
-}
-
-/** While the command center is drawn over a tab, that tab shows one of Gambiarra's own pages (in a frame): off limits too */
-async function refuseOverlay(tabId: number | undefined) {
-  if (tabId !== undefined && tabId === (await overlayTab())) throw new Error('Refused: Gambiarra\'s command center is open over that page; try again once the user closed it')
-}
 
 const refuseProtected = (url: string | undefined) => {
   if (isProtectedUrl(url)) throw new Error('Refused: extension pages, browser pages and local files are off limits (the tab shows ' + (url ? new URL(url).protocol : 'no URL') + ')')
@@ -262,7 +217,8 @@ async function waitSignin(rawTabId: unknown, chunkMs?: unknown) {
 /** Which page a call acts on, for the log */
 async function targetOf(path: string, args: unknown[]) {
   try {
-    if (['ext.eval', 'ext.screenshot', 'ext.cdp'].includes(path) && typeof args[0] === 'number') return describeTarget((await chrome.tabs.get(args[0])).url)
+    const capability = capabilityFor(path)
+    if (capability && capability !== 'free' && capability.id === 'page' && typeof args[0] === 'number') return describeTarget((await chrome.tabs.get(args[0])).url)
     if (path === 'ext.visit') return describeTarget(visitableUrl(args[0]))
     if (path === 'ext.pageApi') {
       const api = findPageApi(await loadPageApis(), args[0])
@@ -270,7 +226,7 @@ async function targetOf(path: string, args: unknown[]) {
       return filled && 'url' in filled ? describeTarget(filled.url) : undefined
     }
     if (path === 'ext.pageApiTry' && typeof args[0] === 'string') return describeTarget(visitableUrl(args[0]))
-    if (['ext.apiDiscover', 'ext.pageFetch', 'ext.pageApiTry'].includes(path) && typeof args[0] === 'number') return describeTarget((await chrome.tabs.get(args[0])).url)
+    if (path === 'ext.pageApiTry' && typeof args[0] === 'number') return describeTarget((await chrome.tabs.get(args[0])).url)
     if (path === 'ext.waitSignin' && typeof args[0] === 'number') return describeTarget((await chrome.tabs.get(args[0])).url)
     if (['ext.content', 'ext.images', 'ext.snapshot', 'ext.selection', 'ext.data'].includes(path)) {
       const tab = typeof args[0] === 'number' ? await chrome.tabs.get(args[0]) : (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]
@@ -392,17 +348,7 @@ const helpers: Record<string, (...args: any[]) => unknown> = {
   bookmarksSort: (moves: unknown) => moveToFolders({ moves }),
   ping: async () => 'pong',
   reload: async () => setTimeout(() => chrome.runtime.reload(), 100),
-  cdp,
-  apiDiscover: (tabId: unknown, options?: unknown) => apiDiscover(cdp, tabId, options),
-  pageFetch: (tabId: unknown, url: unknown) => pageFetch(cdp, tabId, url),
-  async eval(tabId: number, expression: string) {
-    const r = await cdp(tabId, 'Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
-    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
-    return r.result.value
-  },
-  async screenshot(tabId: number) {
-    return (await cdp(tabId, 'Page.captureScreenshot', { format: 'png' })).data
-  },
+  ...(__FULL__ ? pageDrivers : {}),
   async favicon(pageUrl: string, size = 32) {
     const r = await fetch(chrome.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(pageUrl)}&size=${size}`))
     const bytes = new Uint8Array(await r.arrayBuffer())
@@ -420,6 +366,9 @@ async function run(path: string, args: unknown[]) {
   const parts = path.split('.')
   if (parts[0] === 'ext') {
     const helper = helpers[parts[1]]
+    if (!__FULL__ && !helper && capabilityFor(path) === capabilityById('page')) {
+      throw new Error('Page access needs the full build of Gambiarra (make build-full)')
+    }
     if (!helper) throw new Error(`no such helper: ${path}`)
     return helper(...args)
   }

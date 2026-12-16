@@ -28,7 +28,7 @@ export function manifest(target, { full = false, test = false, keyword = 'g' } =
     manifest_version: 3,
     name: full ? 'Gambiarra (full)' : 'Gambiarra',
     version,
-    description: 'Small, fast productivity tools. Each feature costs nothing while it is switched off.',
+    description: 'Organize tabs, save sessions, find pages, and connect your browser to code assistants. Switch on only the tools you use.',
     icons: { 16: 'icons/16.png', 32: 'icons/32.png', 48: 'icons/48.png', 128: 'icons/128.png' },
     action: { default_popup: 'popup.html', default_title: 'Gambiarra' },
     options_ui: { page: 'options.html', open_in_tab: true },
