@@ -41,6 +41,14 @@ The last row is why step 1 exists, and why `autoClose` (whose navigation filter
 is built from user-defined rules, so it can only be registered after the
 settings are read) looks at the open tabs once when the worker starts.
 
+The second row gives the other way out, `api.onWake(event, handler, filter)`: a
+listener registered in the first turn with a *wider* filter and removed once the
+settings are known. It never wakes the worker itself (Chrome remembers only the
+narrow listener added afterwards), but when that narrow one does, the wide one
+is there to receive the event. Duplicate prevention relies on it, and
+`idle.test.ts` checks both halves: no wake while prevention is off, and the
+waking navigation handled while it is on (that test fails without `onWake`).
+
 The same is covered by the end-to-end tests in `test/e2e/idle.test.ts`, which
 count worker starts as seen by the browser: all features off → tab and window
 activity never starts the worker; one feature on → it does, and handles the
@@ -402,6 +410,27 @@ email through a `mailto:` link to the recipients the user typed, or copied) also
   is not enough, opens the email with a line asking to paste and puts the whole message on the clipboard.
 - Pasting works without the link being opened: a share link anywhere in the text, or else every web address in it.
 - Assistants have no part in it (no bridge capability).
+
+### Duplicate tabs
+
+`duplicates` (`features/duplicates`, logic in `lib/duplicates.ts`) has two parts that share one idea of "the same page"
+(`duplicateKey`): the address without tracking parameters, parameter order and a trailing slash, unless a site rule names the page
+instead. Built-in rules (`siteRuleIds`: Google Docs/Drive by document id, YouTube by video, Jira by issue key, GitHub by pull
+request or issue, GitLab by its `/-/` paths on any host, so self-hosted ones need no configuration) can each be switched off; the
+user's own rules are a host suffix plus a regular expression whose groups name the page.
+
+- **The button** (popup, settings, command center, gesture, recipe) never listens to anything.
+- **"Switch to the tab that is already open"** (`prevent`, off by default) listens to `webNavigation.onCommitted` (the committed
+  address, so a redirecting link is judged by where it lands), with a filter from `preventFilter`: the sites with a rule and the
+  user's list, or every web page when the user chose that. It is added in `activate` and caught up at wake by `onWake` (above).
+  A tab that already showed something is sent back (`tabs.goBack`; closed when there is nothing, or only the new tab page, to go
+  back to), left alone (new tabs are told apart by `tabs.onCreated`, listened to only for that choice), or closed: the user's choice.
+- **Left alone:** reloads, which is also how Chromium reports restored sessions and "Duplicate tab"; back and forward; pinned tabs;
+  private windows matched against normal ones; and anything while an assistant call runs or just ran (`shared/assistant-activity.ts`),
+  plus tabs an assistant opened, so a page an assistant opens to read is never closed under it; windows that are not `normal`
+  (sign-in popups); and for a few seconds after a session restore or shared group opens its tabs (`shared/duplicate-hold.ts`).
+- **One at a time.** Navigations are handled through one queue, and both tabs are checked again just before acting, so two new tabs
+  arriving at the same page together do not each switch to the other and both close.
 
 ### Tab rules
 

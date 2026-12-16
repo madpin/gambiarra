@@ -4,12 +4,10 @@
  * stays open shows the very same page (duplicates), so nothing is lost for good.
  */
 import { hostMatches } from '../../lib/closing'
-import { type DuplicateOptions, duplicatesOf, findDuplicates } from '../../lib/duplicates'
+import { type DuplicateOptions, asDup, duplicatesOf, findDuplicates } from '../../lib/duplicates'
 import { isRestorable } from '../../lib/sessions'
 import { type StaleOptions, findStale } from '../../lib/stale'
 import { archiveAndClose } from '../sessions/store'
-
-const asDup = (t: chrome.tabs.Tab) => ({ id: t.id!, windowId: t.windowId, url: t.url, pinned: t.pinned, audible: t.audible, active: t.active, lastAccessed: t.lastAccessed })
 
 /** Closes the extra tabs of every page that is open more than once. `windowId` limits it to one window when windows are not compared. */
 export async function closeDuplicateTabs(options: DuplicateOptions, windowId?: number) {

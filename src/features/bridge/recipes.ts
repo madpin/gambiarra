@@ -4,7 +4,7 @@
  * saves them to a session first (tab-ops), and a step that fails stops the recipe and says which one.
  */
 import { loadSettings } from '../../core/store'
-import { countExtras, findDuplicates } from '../../lib/duplicates'
+import { asDup, countExtras, findDuplicates } from '../../lib/duplicates'
 import { type Recipe, type Step, describeStep, isDestructive } from '../../lib/recipes'
 import { hostMatches } from '../../lib/closing'
 import { isRestorable } from '../../lib/sessions'
@@ -20,7 +20,7 @@ async function runStep(step: Step): Promise<unknown> {
       await regroupAll()
       return { done: true }
     case 'closeDuplicates':
-      return closeDuplicateTabs({ ignoreHash: settings.duplicates.ignoreHash, allWindows: settings.duplicates.allWindows }, (await chrome.windows.getLastFocused()).id)
+      return closeDuplicateTabs(settings.duplicates, (await chrome.windows.getLastFocused()).id)
     case 'sweepStale':
       return sweepStaleTabs({ days: step.days ?? settings.staleTabs.days, skipGrouped: settings.staleTabs.skipGrouped })
     case 'closeSite':
@@ -39,10 +39,10 @@ async function planStep(step: Step): Promise<Record<string, unknown>> {
     case 'regroup':
       return settings.autoGroup.enabled ? { wouldRegroup: true } : { skipped: 'Auto-group is switched off' }
     case 'closeDuplicates': {
-      const { ignoreHash, allWindows } = settings.duplicates
+      const { allWindows } = settings.duplicates
       const windowId = (await chrome.windows.getLastFocused()).id
       const tabs = await chrome.tabs.query(!allWindows && windowId !== undefined ? { windowId } : {})
-      const sets = findDuplicates(tabs.filter(t => t.id !== undefined).map(t => ({ id: t.id!, windowId: t.windowId, url: t.url, pinned: t.pinned, audible: t.audible, active: t.active, lastAccessed: t.lastAccessed })), { ignoreHash, allWindows })
+      const sets = findDuplicates(tabs.filter(t => t.id !== undefined).map(asDup), settings.duplicates)
       return { wouldClose: countExtras(sets) }
     }
     case 'sweepStale': {

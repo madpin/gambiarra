@@ -104,7 +104,7 @@ unchanged. A guided hand-over finds that extension, imports its groups and can s
 
 | Feature | What it does |
 | --- | --- |
-| **Duplicate tabs** | Finds tabs showing the same page (optionally ignoring `#anchors`, across all windows or one) and closes the extras. The tab you were using stays. |
+| **Duplicate tabs** | Finds tabs showing the same page (optionally ignoring `#anchors`, across all windows or one) and closes the extras. The tab you were using stays. One page under many addresses counts once: a Google Doc, Sheet, Slide or Drive file whatever follows its id (`/edit`, `/view`, `/u/1/`, `?tab=`, `#heading=`), a YouTube video, a Jira issue, a GitHub pull request or issue, a GitLab merge request or issue (on any GitLab), and sites you describe with your own pattern. Optionally, **switch to the tab that is already open** instead of opening a copy: on the sites with a rule and the ones you list, or on every site; a tab that already showed something is sent back, left alone, or closed, as you choose. |
 | **Unused tabs** | Tabs you have not looked at for a while (14 days by default) go into a session named like “Unused tabs, 4 Dec”, then close. Do it by hand, or let it run daily. Grouped tabs can be skipped. Nothing is lost: open the session again if you miss one. |
 | **Sessions** | Save a window or a group under a name, close everything, and open it again later with the same tabs and groups. |
 | **Tab rules** | When a page of a site opens: pin it, mute it, or move it to a window of its own. For example, Gmail always pinned, YouTube starts muted, Figma files gather in one window. |

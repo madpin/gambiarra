@@ -121,6 +121,10 @@ label.check { display: inline-flex; align-items: center; gap: 8px; }
 .gtitle:hover, .gtitle:focus { border-color: var(--line); background: var(--card); }
 .gcount.zero { background: color-mix(in srgb, var(--muted) 25%, var(--card)); color: var(--muted); }
 .gcount { background: var(--g); color: var(--g-on, #fff); font-weight: 600; font-size: 14px; border-radius: var(--radius-sm); padding: 2px 11px; white-space: nowrap; }
+.gcard { position: relative; } .gcard.dragging { opacity: .4; }
+.gcard.drop-before::before, .gcard.drop-after::after { content: ''; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.gcard.drop-before::before { top: -14px; } .gcard.drop-after::after { bottom: -11px; }
+.grip:active { cursor: grabbing; }
 .grip { cursor: grab; color: var(--muted); user-select: none; padding: 0 2px; font-size: 20px; }
 .swatches { display: flex; gap: 8px; margin: 12px 0 2px 34px; flex-wrap: wrap; }
 .swatch { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 3px solid transparent; }

@@ -50,6 +50,33 @@ test('the options page toggles a feature and edits groups', async ({ probe }) =>
   await expect(probe.locator('.tester-group')).toHaveText('Reading')
 })
 
+test('group cards are reordered by dragging the handle, or from the ⋮ menu, which opens under its button', async ({ probe }) => {
+  await setGroups(probe, ['A', 'B', 'C'].map(t => ({ id: t.toLowerCase(), title: t, color: 'blue', matchers: [`${t.toLowerCase()}.example.com`] })))
+  await go(probe, '#groups')
+  const titles = () => probe.getByLabel('Group name').evaluateAll(els => els.map(e => (e as HTMLInputElement).value))
+  const order = () => probe.evaluate(async () => (await chrome.storage.sync.get('groupOrder')).groupOrder)
+  await expect.poll(titles).toEqual(['A', 'B', 'C'])
+
+  // A dropped on the lower half of C goes after it
+  const cards = probe.locator('.gcard')
+  const c = (await cards.nth(2).boundingBox())!
+  await cards.nth(0).locator('.grip').dragTo(cards.nth(2), { targetPosition: { x: c.width / 2, y: c.height - 8 } })
+  await expect.poll(titles).toEqual(['B', 'C', 'A'])
+  await expect.poll(order).toEqual(['b', 'c', 'a'])
+  await expect(probe.locator('.gcard.dragging, .gcard.drop-before, .gcard.drop-after')).toHaveCount(0)
+
+  // The menu opens right under its button, and choosing closes it
+  const more = cards.nth(0).getByLabel('More')
+  await more.click()
+  const button = (await more.boundingBox())!
+  const menu = (await cards.nth(0).locator('.menu-items').boundingBox())!
+  expect(Math.abs(menu.y - (button.y + button.height))).toBeLessThan(12)
+  expect(Math.abs(menu.x + menu.width - (button.x + button.width))).toBeLessThan(2)
+  await probe.getByRole('button', { name: 'Move down' }).click()
+  await expect.poll(titles).toEqual(['C', 'B', 'A'])
+  await expect(probe.getByRole('button', { name: 'Move down' })).toBeHidden()
+})
+
 test('groups are suggested from open tabs, and patterns that only look at site names are explained', async ({ probe, port }) => {
   for (const path of ['one', 'two']) await (await probe.context().newPage()).goto(`http://127.0.0.1:${port}/${path}`)
   await probe.bringToFront()

@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'preact/hooks'
 import type { FeatureSettings } from '../core/settings'
-import { countExtras, findDuplicates } from '../lib/duplicates'
+import { asDup, countExtras, findDuplicates } from '../lib/duplicates'
 import { findStale } from '../lib/stale'
 import { ask } from './messages'
 
@@ -37,7 +37,7 @@ const Result = ({ state }: { state?: { text: string; error?: boolean } }) => (st
 export function DuplicatesNow({ settings, windowId, tabs, refresh }: { settings: FeatureSettings['duplicates']; windowId?: number; tabs: chrome.tabs.Tab[]; refresh: () => void }) {
   const { state, run } = useAction()
   const scoped = settings.allWindows || windowId === undefined ? tabs : tabs.filter(t => t.windowId === windowId)
-  const found = countExtras(findDuplicates(scoped.filter(t => t.id !== undefined).map(t => ({ id: t.id!, windowId: t.windowId, url: t.url, pinned: t.pinned, audible: t.audible, active: t.active, lastAccessed: t.lastAccessed })), settings))
+  const found = countExtras(findDuplicates(scoped.filter(t => t.id !== undefined).map(asDup), settings))
   return (
     <div class="row wrap">
       <span class="grow">{found ? <b>{plural(found, 'duplicate tab', 'duplicate tabs')}</b> : 'No duplicate tabs.'} <span class="muted small">{settings.allWindows ? 'in all windows' : 'in this window'}</span></span>

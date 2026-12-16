@@ -144,3 +144,16 @@ export const newGroup = (title = 'New group', matchers: string[] = [], color: Gr
   options: defaultGroupOptions(),
   matchers,
 })
+
+/**
+ * Move `list[from]` next to `list[to]`: before it, or after it when `after` is set.
+ * Returns the same array when nothing moves.
+ */
+export function moveNextTo<T>(list: T[], from: number, to: number, after: boolean): T[] {
+  let at = to + (after ? 1 : 0)
+  if (from < at) at--
+  if (at === from || from < 0 || from >= list.length || to < 0 || to >= list.length) return list
+  const next = [...list]
+  next.splice(at, 0, next.splice(from, 1)[0])
+  return next
+}

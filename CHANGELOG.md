@@ -5,6 +5,20 @@ and the project follows [Semantic Versioning](https://semver.org/) once it has a
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-16
+
+### Added
+- **Duplicate tabs: one page, many addresses.** Built-in rules, each of which you can switch off: a Google Doc, Sheet, Slide, Form or Drive file is one page whatever follows its id (`/edit`, `/view`, `/preview`, `/u/1/`, `?usp=`, `?tab=`, `#heading=`, `#gid=`); a YouTube video (`watch?v=`, `youtu.be`, `/shorts/`, any time or playlist); a Jira issue (`/browse/KEY-1` on any Jira, and a board's `?selectedIssue=`); a GitHub pull request or issue with its files, commits and checks; a GitLab merge request or issue with its diffs and pipelines, on any GitLab (recognized by its `/-/` addresses). Plus **your own rules**: a site and a pattern whose ( ) groups name the page, with a box to try an address and see what page it counts as. The button, the popup, the gesture and recipes all use them.
+- **Switch to the tab that is already open** (Duplicate tabs, off until you switch it on). Opening a page that another tab already shows takes you to that tab instead. Choose which pages: the sites with a rule and the ones you list (only those wake the extension), or every site, with exceptions. And what happens to a tab that already showed something when it goes to an open page: sent back to where it was (the default), left alone (only new tabs are switched), or closed. Reloads, back and forward, restored windows, "Duplicate tab", restoring a saved session or opening a shared group (every tab comes back), pinned tabs, sign-in popups, and tabs an assistant opens or drives are left alone. Navigations are handled one at a time, so two tabs opening the same page together never both close.
+
+### Changed
+- A feature can listen to an event only until its settings are known (`api.onWake`), to catch the event that woke the worker for listeners it adds later with a filter built from the settings.
+- Private and normal windows are no longer counted as copies of each other.
+- **Drag a group card to change its priority**, with something to see: you drag the whole card by its handle, the card you are moving fades, and a line shows whether it will land before or after the card under the pointer.
+
+### Fixed
+- A group card's ⋮ menu (Move up, Move down, Delete group) opened in the wrong column, with a cut-off empty box left under the card. It now opens under its button, and closes on a click elsewhere, Escape or scrolling.
+
 ## [0.15.0] - 2026-12-11
 
 ### Added

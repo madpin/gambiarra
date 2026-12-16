@@ -1,6 +1,7 @@
+import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { colors } from '../lib/colors'
-import { newGroup } from '../lib/groups'
+import { moveNextTo, newGroup } from '../lib/groups'
 import { sortDirections, sortModes } from '../lib/group-sort'
 import { compileGroups, findMatch, getPatternKind, isValidPattern, splitPatterns } from '../lib/match'
 import { type PatternHint, patternHint } from '../lib/pattern-guide'
@@ -132,11 +133,60 @@ function Chip({ on, onClick, title, children }: { on: boolean; onClick: () => vo
   )
 }
 
-function GroupCard({ group, index, count, matches, forceOpen, onChange, onMove, onDelete, onDragStart, onDrop }: {
+/**
+ * The card's "more" menu. The cards sit in CSS columns, where Chrome fragments absolutely positioned
+ * descendants: a menu hanging past the end of a column is moved into the next one and clipped. So the
+ * menu is fixed to the viewport, placed under its button, and closed on scroll, resize, Escape or a click elsewhere.
+ */
+function CardMenu({ children }: { children: ComponentChildren }) {
+  const ref = useRef<HTMLDetailsElement>(null)
+  const [at, setAt] = useState<{ top: number; right: number }>()
+  useEffect(() => {
+    if (!at) return
+    const close = () => { if (ref.current) ref.current.open = false }
+    const outside = (e: Event) => { if (!ref.current?.contains(e.target as Node)) close() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    addEventListener('pointerdown', outside, true)
+    addEventListener('keydown', key)
+    addEventListener('scroll', close, true)
+    addEventListener('resize', close)
+    return () => {
+      removeEventListener('pointerdown', outside, true)
+      removeEventListener('keydown', key)
+      removeEventListener('scroll', close, true)
+      removeEventListener('resize', close)
+    }
+  }, [at])
+  const toggled = () => {
+    const el = ref.current
+    if (!el?.open) return setAt(undefined)
+    const r = el.querySelector('summary')!.getBoundingClientRect()
+    const height = el.querySelector<HTMLElement>('.menu-items')!.offsetHeight
+    // Open upwards when there is no room below
+    const top = r.bottom + 4 + height > innerHeight ? Math.max(4, r.top - 4 - height) : r.bottom + 4
+    setAt({ top, right: document.documentElement.clientWidth - r.right })
+  }
+  return (
+    <details class="menu" ref={ref} onToggle={toggled}>
+      <summary aria-label="More"><Icon name="more" size={18} /></summary>
+      {/* Choosing an item closes the menu */}
+      <div class="menu-items" style={at ? { position: 'fixed', top: at.top, right: at.right } : { position: 'fixed', visibility: 'hidden' }} onClick={() => { if (ref.current) ref.current.open = false }}>
+        {children}
+      </div>
+    </details>
+  )
+}
+
+/** Where a dragged card would land: before or after this card */
+type DropMark = 'before' | 'after'
+
+function GroupCard({ group, index, count, matches, forceOpen, dragging, dropMark, onChange, onMove, onDelete, onDragStart, onDragOver, onDrop, onDragEnd }: {
   group: GroupConfiguration; index: number; count: number; matches: TabMatches; forceOpen: boolean
+  dragging: boolean; dropMark?: DropMark
   onChange: (g: GroupConfiguration) => void; onMove: (d: -1 | 1) => void; onDelete: () => void
-  onDragStart: () => void; onDrop: () => void
+  onDragStart: () => void; onDragOver: (mark: DropMark) => boolean; onDrop: () => void; onDragEnd: () => void
 }) {
+  const card = useRef<HTMLElement>(null)
   const o = group.options
   const [folded, setFolded] = useState(true)
   // A search that hit a pattern must show it, whatever the card was last set to
@@ -145,23 +195,45 @@ function GroupCard({ group, index, count, matches, forceOpen, onChange, onMove, 
   const setOpt = (p: Partial<typeof o>) => onChange({ ...group, options: { ...o, ...p } })
   const tabs = matches.byGroup.get(group.id) ?? 0
   return (
-    <article class={`gcard ${open ? '' : 'folded'}`} style={{ '--g': colorHex[group.color], '--g-on': colorOn[group.color] }} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); onDrop() }}>
+    <article
+      ref={card}
+      class={`gcard ${open ? '' : 'folded'} ${dragging ? 'dragging' : ''} ${dropMark ? `drop-${dropMark}` : ''}`}
+      style={{ '--g': colorHex[group.color], '--g-on': colorOn[group.color] }}
+      onDragOver={e => {
+        const r = e.currentTarget.getBoundingClientRect()
+        // Only card drags are accepted here; a dropped groups file goes on to the importer
+        if (onDragOver(e.clientY < r.top + r.height / 2 ? 'before' : 'after')) {
+          e.preventDefault()
+          e.stopPropagation()
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
+        }
+      }}
+      onDrop={e => { e.preventDefault(); e.stopPropagation(); onDrop() }}
+    >
       <div class="gcard-head">
-        <span class="grip" draggable aria-label="Drag to reorder" title="Drag to reorder: groups are checked top to bottom" onDragStart={onDragStart}><Icon name="grip" size={18} /></span>
+        <span class="grip" draggable aria-label="Drag to reorder" title="Drag to reorder: groups are checked top to bottom" onDragEnd={onDragEnd}
+          onDragStart={e => {
+            const dt = e.dataTransfer
+            if (dt) {
+              dt.effectAllowed = 'move'
+              dt.setData('text/plain', group.title) // Firefox starts no drag without data
+              // Drag the whole card, held where the handle was grabbed
+              const r = card.current!.getBoundingClientRect()
+              dt.setDragImage(card.current!, e.clientX - r.left, e.clientY - r.top)
+            }
+            onDragStart()
+          }}><Icon name="grip" size={18} /></span>
         <span class="gindex" title="Priority: the first matching group wins">{index + 1}</span>
         <button class="gdot" aria-label="Change color" aria-expanded={picking} style={{ background: colorHex[group.color] }} onClick={() => setPicking(!picking)} />
         <input type="text" class="gtitle" aria-label="Group name" value={group.title} placeholder="Group name" onInput={e => onChange({ ...group, title: e.currentTarget.value })} />
         <span class="gpatterns" title={`${plural(group.matchers.length, 'pattern')} in this group`}><Icon name="asterisk" size={14} /> {group.matchers.length}</span>
         <span class={`gcount ${tabs ? '' : 'zero'}`} title={`${plural(tabs, 'open tab')} in this group`}><Icon name="tabs" size={14} /> {tabs}</span>
         <button class="icon quiet" aria-label={open ? 'Fold' : 'Unfold'} aria-expanded={open} onClick={() => setFolded(open)}><Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} /></button>
-        <details class="menu">
-          <summary aria-label="More"><Icon name="more" size={18} /></summary>
-          <div class="menu-items">
-            <button disabled={index === 0} onClick={() => onMove(-1)}>Move up</button>
-            <button disabled={index === count - 1} onClick={() => onMove(1)}>Move down</button>
-            <button class="danger" onClick={onDelete}>Delete group</button>
-          </div>
-        </details>
+        <CardMenu>
+          <button disabled={index === 0} onClick={() => onMove(-1)}>Move up</button>
+          <button disabled={index === count - 1} onClick={() => onMove(1)}>Move down</button>
+          <button class="danger" onClick={onDelete}>Delete group</button>
+        </CardMenu>
       </div>
       {picking && <Swatches value={group.color} onPick={c => (onChange({ ...group, color: c }), setPicking(false))} />}
       {open && (
@@ -194,7 +266,8 @@ function GroupCard({ group, index, count, matches, forceOpen, onChange, onMove, 
 export function Groups({ groups, set, enabled, search = '' }: { groups: GroupConfiguration[]; set: SetGroups; enabled: boolean; search?: string }) {
   const urls = useOpenTabUrls()
   const [probe, setProbe] = useState('')
-  const dragFrom = useRef<number>()
+  // The card being dragged, and where it would land
+  const [drag, setDrag] = useState<{ from: number; to?: number; mark?: DropMark }>()
 
   const compiled = useMemo(() => compileGroups(groups), [groups])
   const matches = useMemo(() => countMatches(compiled, urls), [compiled, urls])
@@ -206,13 +279,20 @@ export function Groups({ groups, set, enabled, search = '' }: { groups: GroupCon
     ;[next[i], next[i + d]] = [next[i + d], next[i]]
     set(next, { immediate: true })
   }
-  const reorder = (to: number) => {
-    const from = dragFrom.current
-    dragFrom.current = undefined
-    if (from === undefined || from === to) return
-    const next = [...groups]
-    next.splice(to, 0, next.splice(from, 1)[0])
-    set(next, { immediate: true })
+  const dragOver = (to: number, mark: DropMark) => {
+    if (!drag) return false
+    // No mark where the card would not move
+    const still = moveNextTo(groups, drag.from, to, mark === 'after') === groups
+    const next = still ? { from: drag.from } : { from: drag.from, to, mark }
+    if (next.to !== drag.to || next.mark !== drag.mark) setDrag(next)
+    return true
+  }
+  const drop = (to: number) => {
+    if (!drag) return
+    const at = drag.to ?? to
+    const next = moveNextTo(groups, drag.from, at, drag.mark === 'after')
+    setDrag(undefined)
+    if (next !== groups) set(next, { immediate: true })
   }
   const q = search.trim().toLowerCase()
   const shown = groups.map((g, i) => ({ g, i })).filter(({ g }) => !q || g.title.toLowerCase().includes(q) || g.matchers.some(m => m.toLowerCase().includes(q)))
@@ -238,9 +318,10 @@ export function Groups({ groups, set, enabled, search = '' }: { groups: GroupCon
           <div class="row"><button class="primary" onClick={() => set([newGroup()], { immediate: true })}>Add group</button><a class="button" href="#import">Import…</a></div>
         </div>
       )}
-      <div class="gcards">
+      {/* A card dropped in the gap between two cards lands where the line shows */}
+      <div class="gcards" onDragOver={e => drag && e.preventDefault()} onDrop={e => { if (drag) { e.preventDefault(); drop(drag.from) } }}>
         {shown.map(({ g, i }) => (
-          <GroupCard key={g.id} group={g} index={i} count={groups.length} matches={matches} forceOpen={!!q} onChange={x => patch(g.id, x)} onMove={d => move(i, d)} onDragStart={() => (dragFrom.current = i)} onDrop={() => reorder(i)} onDelete={() => set(groups.filter(x => x.id !== g.id), { immediate: true })} />
+          <GroupCard key={g.id} group={g} index={i} count={groups.length} matches={matches} forceOpen={!!q} onChange={x => patch(g.id, x)} onMove={d => move(i, d)} dragging={drag?.from === i} dropMark={drag?.to === i ? drag.mark : undefined} onDragStart={() => setDrag({ from: i })} onDragOver={m => dragOver(i, m)} onDrop={() => drop(i)} onDragEnd={() => setDrag(undefined)} onDelete={() => set(groups.filter(x => x.id !== g.id), { immediate: true })} />
         ))}
       </div>
       {q && !shown.length && <p class="muted">No group or pattern matches “{search}”.</p>}

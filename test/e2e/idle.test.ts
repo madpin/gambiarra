@@ -76,3 +76,45 @@ test('tab rules wake the worker only for the sites they name', async ({ context,
   await sleep(2000)
   expect(workerStarts()).toBe(before)
 })
+
+test('duplicate tabs: without "switch to the open tab", navigations never wake the worker; with it, only the sites it watches', async ({ context, probe, stopWorker, workerStarts, port }) => {
+  const settings = allOff()
+  settings.duplicates = { ...settings.duplicates, enabled: true }
+  await setSettings(probe, settings)
+  await sleep(800)
+  await stopWorker()
+  await stopWorker()
+  let before = workerStarts()
+  const page = await context.newPage()
+  await page.goto(`http://127.0.0.1:${port}/no-prevent`)
+  await sleep(2000)
+  expect(workerStarts()).toBe(before)
+
+  settings.duplicates = { ...settings.duplicates, prevent: true, sites: ['google'] }
+  await setSettings(probe, settings)
+  await sleep(800)
+  await stopWorker()
+  await stopWorker()
+  before = workerStarts()
+  await page.goto(`http://127.0.0.1:${port}/not-watched`)
+  await sleep(2000)
+  expect(workerStarts()).toBe(before)
+})
+
+test('duplicate tabs: the navigation that wakes the worker is the one it switches away from', async ({ context, probe, stopWorker, workerStarts, port }) => {
+  const settings = allOff()
+  settings.duplicates = { ...settings.duplicates, enabled: true, prevent: true, sites: [], rules: [{ id: 'r', enabled: true, host: '127.0.0.1', pattern: '/doc/(\\w+)' }] }
+  await setSettings(probe, settings)
+  await sleep(800)
+  const open = await context.newPage()
+  await open.goto(`http://127.0.0.1:${port}/doc/a/edit`)
+  await sleep(500)
+  await stopWorker()
+  await stopWorker()
+  const before = workerStarts()
+
+  const copy = await context.newPage()
+  await copy.goto(`http://127.0.0.1:${port}/doc/a/view`)
+  await expect.poll(() => workerStarts()).toBeGreaterThan(before)
+  await expect.poll(() => copy.isClosed() || !copy.url().includes('/doc/')).toBe(true)
+})

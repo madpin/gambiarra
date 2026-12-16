@@ -11,6 +11,7 @@ import type { Update } from './hooks'
 import { Check, FeatureRow, Notice, PageHeader, Row, Section, Switch, Tabs } from './kit'
 import { ask } from './messages'
 import { SessionList } from './Sessions'
+import { DuplicateSettings } from './Duplicates'
 import { DuplicatesNow, SaveWindowNow, StaleNow, useOpenTabs } from './Tidy'
 import type { Toggle } from './toggles'
 
@@ -150,9 +151,8 @@ function TidyPage({ s, update, toggle }: { s: FeatureSettings; update: Update; t
   const windowId = useCurrentWindow()
   return (
     <Section id="tidy" title="Tidy up" description="Keep the number of open tabs down. Both only look at your tabs when you ask, or (for unused tabs, if you choose) once a day.">
-      <FeatureRow title="Duplicate tabs" description="Finds tabs that show the same page, ignoring tracking parameters, and closes the extras when you press the button. The tab you are on, a pinned one or the one used last stays; pinned tabs and tabs playing sound are never closed." enabled={s.duplicates.enabled} onToggle={toggle('duplicates')}>
-        <Row title="Treat #sections of a page as the same page" description="Off is safer: web apps like mail use the part after # for different screens."><Switch label="Ignore the part after #" checked={s.duplicates.ignoreHash} onChange={ignoreHash => update('duplicates', { ignoreHash })} /></Row>
-        <Row title="Compare tabs of every window" description="Off: only tabs that share a window."><Switch label="Compare tabs of every window" checked={s.duplicates.allWindows} onChange={allWindows => update('duplicates', { allWindows })} /></Row>
+      <FeatureRow title="Duplicate tabs" description="Finds tabs that show the same page, ignoring tracking parameters (and, with the rules below, the many addresses of one Google Doc, video, issue or pull request), and closes the extras when you press the button. The tab you are on, a pinned one or the one used last stays; pinned tabs and tabs playing sound are never closed. Optionally, opening a page that is already open takes you to that tab instead." enabled={s.duplicates.enabled} onToggle={toggle('duplicates')}>
+        <DuplicateSettings s={s.duplicates} patch={p => update('duplicates', p)} />
         <div class="setting stacked"><DuplicatesNow settings={s.duplicates} windowId={windowId} tabs={tabs} refresh={refresh} /></div>
       </FeatureRow>
       <FeatureRow title="Unused tabs" description="Saves tabs you have not looked at for a while to a session and closes them, so nothing is lost: you can open the session again. The tab you are on, pinned tabs and tabs playing sound are never touched." enabled={s.staleTabs.enabled} onToggle={toggle('staleTabs')}>

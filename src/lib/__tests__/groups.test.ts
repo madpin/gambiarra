@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { defaultGroupOptions, mergeGroups, parseGroup, parseGroups } from '../groups'
+import { defaultGroupOptions, mergeGroups, moveNextTo, parseGroup, parseGroups } from '../groups'
 import type { GroupConfiguration } from '../types'
 
 const group = (title: string, color: GroupConfiguration['color'], matchers: string[]): GroupConfiguration => ({
@@ -58,4 +58,22 @@ it('replaces duplicate IDs', () => {
     { id, title: 'b', color: 'red', matchers: [] },
   ])
   expect(new Set(parsed.map(g => g.id)).size).toBe(2)
+})
+
+it('moves an item before or after another', () => {
+  const l = ['a', 'b', 'c', 'd']
+  expect(moveNextTo(l, 0, 2, false)).toEqual(['b', 'a', 'c', 'd'])
+  expect(moveNextTo(l, 0, 2, true)).toEqual(['b', 'c', 'a', 'd'])
+  expect(moveNextTo(l, 3, 0, false)).toEqual(['d', 'a', 'b', 'c'])
+  expect(moveNextTo(l, 3, 1, true)).toEqual(['a', 'b', 'd', 'c'])
+  expect(moveNextTo(l, 0, 3, true)).toEqual(['b', 'c', 'd', 'a'])
+})
+
+it('leaves the list alone when an item is dropped where it already is', () => {
+  const l = ['a', 'b', 'c']
+  expect(moveNextTo(l, 1, 1, false)).toBe(l)
+  expect(moveNextTo(l, 1, 1, true)).toBe(l)
+  expect(moveNextTo(l, 1, 0, true)).toBe(l)
+  expect(moveNextTo(l, 1, 2, false)).toBe(l)
+  expect(moveNextTo(l, 5, 0, false)).toBe(l)
 })

@@ -34,6 +34,64 @@ test('duplicate tabs: only while switched on; the extras close, the tab in use s
   expect(left).toContain(`http://127.0.0.1:${port}/other`)
 })
 
+test('duplicate tabs: opening a page that is already open switches to it, under any of its addresses', async ({ probe, context, port }) => {
+  const off = allOff()
+  const base = `http://127.0.0.1:${port}`
+  const rule = { id: 'r', enabled: true, host: '127.0.0.1', pattern: '/doc/(\\w+)' }
+  const on = (patch: object) => ({ ...off, duplicates: { ...off.duplicates, enabled: true, rules: [rule], prevent: true, ...patch } })
+  const docTabs = async () => (await openTabs(probe)).filter(t => t.url.includes('/doc/'))
+  const activeUrl = () => probe.evaluate(async () => {
+    const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] })
+    return (await chrome.tabs.query({ active: true, windowId: win.id }))[0]?.url
+  })
+
+  // Off: copies open as usual
+  await setSettings(probe, on({ prevent: false }))
+  await sleep(500)
+  const first = await context.newPage()
+  await first.goto(`${base}/doc/a/edit`)
+  await (await context.newPage()).goto(`${base}/doc/a/view`)
+  await sleep(600)
+  expect(await docTabs()).toHaveLength(2)
+  await probe.evaluate(async () => chrome.tabs.remove((await chrome.tabs.query({})).filter(t => (t.url ?? '').includes('/doc/a/view')).map(t => t.id!)))
+
+  // On: a new tab with another address of the same page goes away, and the open one is shown
+  await setSettings(probe, on({}))
+  await sleep(500)
+  await (await context.newPage()).goto(`${base}/doc/a/view?x=1`)
+  await expect.poll(async () => (await docTabs()).map(t => t.url)).toEqual([`${base}/doc/a/edit`])
+  await expect.poll(activeUrl).toBe(`${base}/doc/a/edit`)
+
+  // A tab that showed something goes back to it ("send it back", the default)
+  const other = await context.newPage()
+  await other.goto(`${base}/other`)
+  await other.goto(`${base}/doc/a/comments`)
+  await expect.poll(async () => (await docTabs()).length).toBe(1)
+  await expect.poll(() => other.url()).toBe(`${base}/other`)
+
+  // Another page opens as usual; "Duplicate tab" still makes a copy
+  await (await context.newPage()).goto(`${base}/doc/b`)
+  await sleep(600)
+  expect(await docTabs()).toHaveLength(2)
+  const kept = (await docTabs()).find(t => t.url.endsWith('/doc/a/edit'))!
+  await probe.evaluate(id => chrome.tabs.duplicate(id), kept.id)
+  await sleep(1200)
+  expect((await docTabs()).filter(t => t.url.includes('/doc/a/'))).toHaveLength(2)
+
+  // Two new tabs arriving at the same page at once: one stays (they must not switch to each other and both close)
+  const [c1, c2] = await Promise.all([context.newPage(), context.newPage()])
+  await Promise.all([c1.goto(`${base}/doc/c/x`), c2.goto(`${base}/doc/c/y`)])
+  await sleep(1500)
+  await expect.poll(async () => (await docTabs()).filter(t => t.url.includes('/doc/c/')).length).toBe(1)
+
+  // "Leave it alone": a used tab keeps its copy
+  await setSettings(probe, on({ sameTab: 'leave' }))
+  await sleep(500)
+  await other.goto(`${base}/doc/b/again`)
+  await sleep(800)
+  expect(other.url()).toBe(`${base}/doc/b/again`)
+})
+
 test('sessions: save a window with its groups, close it, open it again as it was', async ({ probe, context, port }) => {
   const off = allOff()
   await setSettings(probe, { ...off, sessions: { enabled: true } })

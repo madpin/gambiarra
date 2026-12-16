@@ -18,6 +18,7 @@ import { readSelection } from './selection'
 import { overlayTab } from '../command-center'
 import { recordBridgeCall } from './store'
 import { closesOnlyOwnTabs, forgetTabs, recordOwnTabs } from './own-tabs'
+import { assistantWork } from '../shared/assistant-activity'
 import { loadRemoved, moveToFolders, removeBookmarks, removeEmptyFolders, report as bookmarksReport, restore as restoreBookmarks, strings } from '../bookmarks/store'
 import { removedKey } from '../../lib/bookmarks'
 import { openedTabIds, tabIdsOf } from '../../lib/own-tabs'
@@ -411,6 +412,9 @@ const helpers: Record<string, (...args: any[]) => unknown> = {
   },
 }
 
+/** Calls that open or navigate tabs: duplicate prevention stays out of their way while they run (shared/assistant-activity.ts) */
+const OPENS_TABS = new Set(['tabs.create', 'tabs.duplicate', 'tabs.update', 'tabs.reload', 'tabs.goBack', 'tabs.goForward', 'windows.create', 'ext.visit'])
+
 /** `chrome.<path>(...args)`, or the `ext.<name>` helper. Callers must have checked the path. */
 async function run(path: string, args: unknown[]) {
   const parts = path.split('.')
@@ -520,7 +524,7 @@ export async function execute(command: Command, config: BridgeConfig): Promise<R
               : path === 'ext.bookmarksReport'
                 ? // Checking links reads pages only for a client that may read them
                   await bookmarksReport(args[0], { mayRead: effective.includes('read') })
-                : await run(path, args)
+                : OPENS_TABS.has(path) ? await assistantWork(() => run(path, args)) : await run(path, args)
     await afterRun(path, args, result, entry.client, config)
     recordBridgeCall({ ...entry, ...(ownTabs ? { args: `${entry.args} (its own tabs)` } : {}), target, outcome: 'ok', ms: Date.now() - started })
     return { id: command.id, ok: true, result: result === undefined ? null : result, target, ...confirmed }

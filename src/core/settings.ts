@@ -5,7 +5,7 @@
  * must stay free of browser APIs and heavy dependencies.
  */
 import { type GestureActions, defaultGestureActions, normalizeGestureActions } from '../lib/gestures'
-import { defaultDuplicateOptions } from '../lib/duplicates'
+import { type PageRule, type PreventScope, type SameTabChoice, type SiteRuleId, defaultDuplicateOptions, normalizePageRules, preventScopes, sameTabChoices, siteRuleIds } from '../lib/duplicates'
 import { type LinkFormat, normalizeLinkFormat } from '../lib/links'
 import { DEFAULT_STALE_DAYS, clampStaleDays } from '../lib/stale'
 import { normalizeHosts } from '../lib/closing'
@@ -59,7 +59,23 @@ export type FeatureSettings = {
   /** Save a window or a group of tabs under a name and open it again later (the sessions are stored on this computer) */
   sessions: { enabled: boolean }
   /** Find tabs that show the same page and close the extras, when asked */
-  duplicates: { enabled: boolean; ignoreHash: boolean; allWindows: boolean }
+  duplicates: {
+    enabled: boolean
+    ignoreHash: boolean
+    allWindows: boolean
+    /** Built-in "same page" rules that are on (a Google Doc under any of its addresses is one page) */
+    sites: SiteRuleId[]
+    /** The user's own "same page" rules */
+    rules: PageRule[]
+    /** Opening a page that is already open switches to that tab instead (listens to navigations while on) */
+    prevent: boolean
+    /** Which pages prevention looks at: the sites with a rule plus `hosts`, or every site but `exceptHosts` */
+    scope: PreventScope
+    hosts: string[]
+    exceptHosts: string[]
+    /** A tab that already showed something and arrives at an open page: sent back, left alone, or closed */
+    sameTab: SameTabChoice
+  }
   /** Put tabs you have not used for a while away into a session */
   staleTabs: { enabled: boolean; days: number; skipGrouped: boolean; autoClose: boolean }
   /** Bookmarks organizer: duplicates, empty folders, dead links, sorting by your groups; only when you ask (needs the bookmarks permission) */
@@ -153,7 +169,7 @@ export const defaultSettings = (): FeatureSettings => ({
   groupShare: { enabled: false },
   gestures: { enabled: false, actions: defaultGestureActions() },
   sessions: { enabled: false },
-  duplicates: { enabled: false, ...defaultDuplicateOptions() },
+  duplicates: { enabled: false, ...defaultDuplicateOptions(), sites: [...siteRuleIds], prevent: false, scope: 'sites', hosts: [], exceptHosts: [], sameTab: 'back' },
   staleTabs: { enabled: false, days: DEFAULT_STALE_DAYS, skipGrouped: true, autoClose: false },
   bookmarks: { enabled: false },
   updateCheck: { enabled: false },
@@ -251,6 +267,13 @@ export function normalizeSettings(raw: unknown): FeatureSettings {
       enabled: bool(duplicates, 'enabled', d.duplicates.enabled),
       ignoreHash: bool(duplicates, 'ignoreHash', d.duplicates.ignoreHash),
       allWindows: bool(duplicates, 'allWindows', d.duplicates.allWindows),
+      sites: Array.isArray(duplicates.sites) ? siteRuleIds.filter(id => (duplicates.sites as unknown[]).includes(id)) : d.duplicates.sites,
+      rules: normalizePageRules(duplicates.rules),
+      prevent: bool(duplicates, 'prevent', d.duplicates.prevent),
+      scope: preventScopes.includes(duplicates.scope as PreventScope) ? (duplicates.scope as PreventScope) : d.duplicates.scope,
+      hosts: normalizeHosts(duplicates.hosts),
+      exceptHosts: normalizeHosts(duplicates.exceptHosts),
+      sameTab: sameTabChoices.includes(duplicates.sameTab as SameTabChoice) ? (duplicates.sameTab as SameTabChoice) : d.duplicates.sameTab,
     },
     staleTabs: {
       enabled: bool(staleTabs, 'enabled', d.staleTabs.enabled),

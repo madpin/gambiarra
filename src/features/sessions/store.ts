@@ -6,6 +6,7 @@
  * Storage is `storage.local` (per computer, and much more room than sync, which allows 8 KB per item). Every
  * change goes through the worker, one at a time, so two of them finishing together cannot overwrite each other.
  */
+import { holdDuplicatePrevention } from '../shared/duplicate-hold'
 import { type GroupInput, type Session, type SessionGroup, type SessionSource, type SessionTab, addSession, buildSession, defaultSessionName, isRestorable, normalizeSessions, removeSession, renameSession, restoreOrder } from '../../lib/sessions'
 
 export const SESSIONS_KEY = 'sessions'
@@ -82,6 +83,8 @@ export async function restoreSession(id: string, where: 'new' | 'here' = 'new', 
 /** Opens tabs, in a new window or in one that is open, and puts them into their tab groups (also used for shared groups) */
 export async function openTabs(order: readonly SessionTab[], groups: readonly SessionGroup[], where: 'new' | 'here' = 'new', windowId?: number) {
   if (!order.length) return { opened: 0 }
+  // Every tab comes back, even one whose page is already open: duplicate prevention waits
+  await holdDuplicatePrevention(order.length).catch(() => {})
 
   const tabIds: number[] = []
   let target: number

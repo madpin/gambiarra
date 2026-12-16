@@ -45,6 +45,12 @@ export interface FeatureApi<K extends FeatureId> {
   on<A extends unknown[]>(event: ChromeEvent<A>, handler: (...args: A) => unknown): void
   /** The same, with the event's own filter (a `webNavigation` URL filter), so that only matching events wake the worker */
   on<A extends unknown[], F>(event: { addListener(callback: Listener<A>, filter: F): void; removeListener(callback: Listener<A>): void }, handler: (...args: A) => unknown, filter: F): void
+  /**
+   * Listen only until the settings are known (then never again in this worker's life). For features that add their
+   * own listeners later, with a filter built from the settings: such a listener is remembered by Chrome and wakes the
+   * worker, but is not there yet when the waking event is delivered. A wider one here receives that event instead.
+   */
+  onWake<A extends unknown[], F>(event: { addListener(callback: Listener<A>, filter?: F): void; removeListener(callback: Listener<A>): void }, handler: (...args: A) => unknown, filter?: F): void
   /** Handle messages `{ type: '<feature>:<name>' }` sent by the UI */
   onMessage(name: string, handler: (payload: unknown) => unknown): void
 }
@@ -69,7 +75,7 @@ export interface Feature<K extends FeatureId = FeatureId> {
 const subscribe = (event: ChromeEvent<never[]>, callback: Listener<never[]>, filter: unknown) =>
   filter === undefined ? event.addListener(callback) : event.addListener(callback, filter as never)
 
-type Subscription = { event: ChromeEvent<never[]>; callback: Listener<never[]>; filter?: unknown }
+type Subscription = { event: ChromeEvent<never[]>; callback: Listener<never[]>; filter?: unknown; wakeOnly?: boolean }
 
 class Host<K extends FeatureId> {
   readonly subscriptions: Subscription[] = []
@@ -88,16 +94,26 @@ class Host<K extends FeatureId> {
         this.subscriptions.push({ event, callback, filter })
         subscribe(event, callback, filter)
       },
+      onWake: (event: ChromeEvent<never[]>, handler: (...args: never[]) => unknown, filter?: unknown) => {
+        const callback = (...args: never[]) => runtime.run(feature.id, () => handler(...args))
+        this.subscriptions.push({ event, callback, filter, wakeOnly: true })
+        subscribe(event, callback, filter)
+      },
       onMessage: (name, handler) => {
         this.messages.set(`${feature.id}:${name}`, handler)
       },
-    }
+    } as FeatureApi<K>
   }
 
   attach() {
     if (this.attached) return
     this.attached = true
-    for (const { event, callback, filter } of this.subscriptions) subscribe(event, callback, filter)
+    for (const { event, callback, filter, wakeOnly } of this.subscriptions) if (!wakeOnly) subscribe(event, callback, filter)
+  }
+
+  /** The settings are known: the listeners that only waited for the waking event go */
+  settled() {
+    for (const { event, callback, wakeOnly } of this.subscriptions) if (wakeOnly) event.removeListener(callback)
   }
 
   detach() {
@@ -138,6 +154,7 @@ export class Runtime {
       this.current = settings
       this.loaded = true
       for (const host of this.hosts) {
+        host.settled()
         if (settings[host.feature.id].enabled) {
           await this.activate(host)
           await this.guard(host, () => host.feature.boot?.(host.api))
