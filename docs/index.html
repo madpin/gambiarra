@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gambiarra · Small browser tools</title>
+  <meta name="description" content="Group tabs by site, save sessions and find pages. Switch on the tools you use, including a local bridge for code assistants.">
+  <link rel="canonical" href="https://madpin.github.io/gambiarra/">
+  <meta name="theme-color" content="#191d43">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gambiarra">
+  <meta property="og:title" content="Gambiarra · Small browser tools">
+  <meta property="og:description" content="Group tabs by site, save sessions and find pages. Switch on the tools you use, including a local bridge for code assistants.">
+  <meta property="og:url" content="https://madpin.github.io/gambiarra/">
+  <meta property="og:image" content="https://madpin.github.io/gambiarra/assets/social.jpg">
+  <meta property="og:image:alt" content="Gambiarra, small browser tools that stay out of your way">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Gambiarra · Small browser tools">
+  <meta name="twitter:image" content="https://madpin.github.io/gambiarra/assets/social.jpg">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+  <a class="brand" href="./"><img src="assets/icon.png" width="36" height="36" alt="">Gambiarra</a>
+  <nav aria-label="Main"><a href="./#features">Features</a><a href="./#bridge">Bridge</a><a href="./#install">Install</a></nav>
+</div></header>
+<main id="main" tabindex="-1">
+<section class="hero"><div class="wrap hero-grid">
+<div><p class="eyebrow"><i></i> Extension for Chromium</p>
+<h1>Gambiarra</h1><p class="tagline">Small browser tools that stay out of your way.</p>
+<p class="promise">Every tool starts off. Switch one off and nothing of it runs: no listeners, alarms, timers or content scripts.</p>
+<div class="buttons"><a class="primary" href="https://github.com/madpin/gambiarra/releases/latest/download/gambiarra-chromium.zip"><span aria-hidden="true">↓</span> Download the ZIP</a><a class="secondary" href="https://github.com/madpin/gambiarra">GitHub <span aria-hidden="true">↗</span></a></div>
+<!-- The Store submission is pending. Once published, replace this line with a link to https://chromewebstore.google.com/detail/ipliikfnffocnlcjkjhjkodbmejofahn and remove the availability label. -->
+<p class="store">Chrome Web Store <b>Coming soon</b></p></div>
+<figure class="preview"><div class="windowbar" aria-hidden="true"><i></i><i></i><i></i><span>Gambiarra / Tab groups</span></div>
+<img src="assets/groups-dark.webp" width="1100" height="739" alt="Gambiarra’s dark tab group manager with colored groups and matching rules"></figure>
+</div></section>
+<section class="wrap features" id="features"><h2>Inside the toolbox</h2>
+<div class="cards">
+<article class="card groups"><div class="card-copy"><p class="label">Tabs</p><h3>Give every tab a place</h3><p>Group tabs by site or URL pattern. Pick a color, set the sort order and save a whole window as a session to reopen later.</p></div>
+<div class="sample"><img src="assets/groups.webp" width="1100" height="739" loading="lazy" alt="Group manager with named groups and address patterns"></div></article>
+<article class="card find"><div class="card-copy"><p class="label">Find</p><h3>Jump to an open page</h3><p>Search tools, tabs, bookmarks and history from the command center. In the address bar, type <kbd>g</kbd> and a space to find a page.</p></div>
+<div class="sample"><img src="assets/find.webp" width="680" height="280" loading="lazy" alt="Search settings for the command center and address bar"></div></article>
+<article class="card tidy"><div class="card-copy"><p class="label">Page actions</p><h3>Tidy up as you go</h3><p>Close duplicate tabs and put unused ones in a session. Copy a link without tracking tags, or double-click an empty spot and flick the mouse to pin a tab (gestures are off until you switch them on).</p></div>
+<div class="sample"><img src="assets/tidy.webp" width="1100" height="739" loading="lazy" alt="Tidy up controls for duplicate and unused tabs"></div></article>
+<article class="card bookmarks"><div class="card-copy"><p class="label">Bookmarks</p><h3>Put loose bookmarks away</h3><p>File bookmarks into folders named for your groups. Find duplicates, empty folders and broken links. Restore items from the Removed list.</p></div>
+<div class="sample"><img src="assets/bookmarks.webp" width="680" height="280" loading="lazy" alt="Bookmarks organizer settings"></div></article>
+<article class="card backup"><div class="card-copy"><p class="label">Backup</p><h3>Keep a copy outside Chrome</h3><p>Switch on automatic backup in Import &amp; export and Gambiarra saves your groups, settings and sessions to a file once a day, if anything changed. After a reinstall, the welcome tour offers to restore it.</p></div>
+<div class="sample"><img src="assets/backup.webp" width="644" height="111" loading="lazy" alt="Automatic backup controls in Import and export"></div></article>
+<article class="card popup"><div class="card-copy"><p class="label">Popup</p><h3>Shortcuts in the toolbar</h3><p>Add the current site to a group, copy its link or save the window from the toolbar. Choose which actions appear and in what order.</p></div>
+<div class="sample"><img src="assets/popup.webp" width="500" height="430" loading="lazy" alt="Toolbar popup showing actions for the current page"></div></article>
+</div></section>
+<section class="bridge" id="bridge"><div class="wrap split"><div><p class="eyebrow"><i></i> Assistant bridge</p><h2>Let your assistant use your real browser, with limits you set.</h2><p>Connect Claude Code or Codex through a helper you install separately (it needs Node.js). The bridge starts off and talks over a local socket only you can use. <a href="https://github.com/madpin/gambiarra#readme">Setup is in the README.</a></p></div>
+<div class="rules"><h3>Choose access per client</h3><p>Tick only what each assistant needs. Cookies, downloads and clearing browsing data each have a separate switch, off by default.</p>
+<h3>Confirm destructive actions</h3><p>The assistant must ask first and pass your confirmation. You can also require approval in a browser window. A local activity log records calls and outcomes.</p>
+<h3>Full build or lean build</h3><p>Driving pages with scripts and DevTools is only in the full build, which you build from source (see the README). The ZIP you download here leaves it out.</p>
+<small>Gambiarra is not affiliated with Anthropic or OpenAI.</small></div></div></section>
+<section class="wrap split privacy" id="privacy"><h2>Privacy</h2><div><p>No account, ads, analytics or telemetry. Chrome can sync settings and group rules. Optional update checks contact GitHub, and bookmark checks visit the addresses you choose to check. An assistant handles data you allow it to read under its own privacy terms.</p><a href="privacy.html">Read the privacy policy →</a></div></section>
+<section class="wrap install" id="install"><h2>Install in one minute</h2><p>For Chrome, Edge, Brave and Arc.</p>
+<ol><li><h3>Unzip the download</h3><p><a href="https://github.com/madpin/gambiarra/releases/latest/download/gambiarra-chromium.zip">Download the latest ZIP</a> and unpack it somewhere you'll keep it, such as <code>Documents/Gambiarra</code>. The browser loads Gambiarra from that folder, so don't move or delete it.</p></li>
+<li><h3>Turn on Developer mode</h3><p>Open <code>chrome://extensions</code>, <code>edge://extensions</code> or <code>brave://extensions</code> and use the switch at the top right.</p></li>
+<li><h3>Load Gambiarra</h3><p>Click <strong>Load unpacked</strong> and choose the unzipped folder. Pin Gambiarra from the puzzle-piece menu. The welcome tour opens.</p></li></ol>
+<p class="update"><strong>To update:</strong> download the new ZIP, replace the folder's contents and press reload on Gambiarra's card. Don't press Remove: it erases your settings.</p>
+</section></main>
+<footer><div class="wrap bar"><a class="brand" href="./"><img src="assets/icon.png" width="32" height="32" alt="">Gambiarra</a>
+<nav aria-label="Footer"><a href="https://github.com/madpin/gambiarra">GitHub</a><a href="https://github.com/madpin/gambiarra/releases/latest">Releases</a><a href="https://github.com/madpin/gambiarra/issues">Issues</a><a href="privacy.html">Privacy</a><a href="https://github.com/madpin/gambiarra/blob/main/LICENSE">MIT License</a></nav></div></footer>
+</body>
+</html>
