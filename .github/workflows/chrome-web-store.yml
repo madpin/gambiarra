@@ -1,0 +1,106 @@
+name: Chrome Web Store
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (vX.Y.Z)
+        required: true
+      mode:
+        description: Store release operation
+        type: choice
+        options:
+          - upload-only
+          - publish-only
+          - publish
+        default: upload-only
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chrome-web-store
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  MODE: ${{ inputs.mode || 'publish' }}
+  CWS_PUBLISHER_ID: d81fc7f2-7b39-4d66-a7f4-949d53720b2a
+  CWS_ITEM_ID: ipliikfnffocnlcjkjhjkodbmejofahn
+
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || (!github.event.release.draft && !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Validate release tag
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected a release tag in vX.Y.Z format" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+        if: env.MODE != 'publish-only'
+      - name: Build and verify the store zip
+        if: env.MODE != 'publish-only'
+        run: |
+          node scripts/store.mjs --zip-only
+          unzip -p dist/gambiarra-chromium-store.zip manifest.json | node -e '
+            const manifest = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+            if (manifest.version !== process.env.TAG.slice(1)) {
+              throw new Error("Store manifest version does not match the release tag")
+            }
+          '
+      - name: Upload to the Web Store
+        id: upload
+        if: env.MODE != 'publish-only'
+        env:
+          CWS_SERVICE_ACCOUNT: ${{ secrets.CWS_SERVICE_ACCOUNT }}
+        run: node scripts/webstore.mjs upload dist/gambiarra-chromium-store.zip
+      - name: Submit for review
+        id: publish
+        if: env.MODE == 'publish' || env.MODE == 'publish-only'
+        env:
+          CWS_SERVICE_ACCOUNT: ${{ secrets.CWS_SERVICE_ACCOUNT }}
+          CWS_PUBLISH_TYPE: ${{ vars.CWS_PUBLISH_TYPE || 'DEFAULT_PUBLISH' }}
+        run: |
+          case "$CWS_PUBLISH_TYPE" in
+            DEFAULT_PUBLISH) node scripts/webstore.mjs publish ;;
+            STAGED_PUBLISH) node scripts/webstore.mjs publish --staged ;;
+            *) echo "CWS_PUBLISH_TYPE must be DEFAULT_PUBLISH or STAGED_PUBLISH" >&2; exit 1 ;;
+          esac
+      - name: Summarize the release
+        if: always()
+        env:
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+        run: |
+          {
+            echo "## Chrome Web Store"
+            printf -- '- Release tag: %s\n' "$TAG"
+            echo "- Upload: ${UPLOAD_OUTCOME:-skipped}"
+            echo "- Publish: ${PUBLISH_OUTCOME:-skipped}"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check Web Store status
+        if: >-
+          ${{ !cancelled() && (steps.upload.outcome == 'success' ||
+            (env.MODE == 'publish-only' && (steps.publish.outcome == 'success' || steps.publish.outcome == 'failure'))) }}
+        env:
+          CWS_SERVICE_ACCOUNT: ${{ secrets.CWS_SERVICE_ACCOUNT }}
+        run: |
+          echo >> "$GITHUB_STEP_SUMMARY"
+          node scripts/webstore.mjs status | tee -a "$GITHUB_STEP_SUMMARY"

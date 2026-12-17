@@ -1,6 +1,6 @@
 {
   "name": "gambiarra",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "private": true,
   "type": "module",
   "description": "A tiny, pay-for-what-you-use browser extension for personal productivity.",

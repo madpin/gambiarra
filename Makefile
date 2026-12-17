@@ -38,7 +38,7 @@ note = @printf '  $(D)%s$(N)\n' '$(1)'
 .DEFAULT_GOAL := help
 .PHONY: help status doctor where setup update keyword install-user install-cli uninstall-cli skills skills-copy skills-remove \
         hooks install-host uninstall-host bridge-status bridge-log reload \
-        install build build-full typecheck test e2e e2e-full check watch dev-browser zip deploy store clean distclean
+        install build build-full typecheck test e2e e2e-full check watch dev-browser zip deploy store webstore-status clean distclean
 
 ##@ Start here
 
@@ -182,6 +182,9 @@ deploy: ## Publish the version in package.json: checks, pushes main, tags it, Gi
 
 store: ## Build the Chrome Web Store zip and regenerate the listing images
 	@$(NODE) scripts/store.mjs
+
+webstore-status: ## Check the Chrome Web Store with CWS_SERVICE_ACCOUNT_FILE or CWS_SERVICE_ACCOUNT
+	@$(NODE) scripts/webstore.mjs status
 
 ##@ Housekeeping
 

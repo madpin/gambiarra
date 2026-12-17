@@ -37,6 +37,8 @@ Run `make` for the full list and `make status` for what is set up or out of date
 | Command | Does |
 | --- | --- |
 | `make store` | Build the Chrome Web Store upload ZIP and regenerate the listing images. |
+| `make webstore-status` | Check the published and submitted store versions using `CWS_SERVICE_ACCOUNT_FILE`. |
+| [Chrome Web Store workflow](.github/workflows/chrome-web-store.yml) | Upload and submit the tagged store package after `make deploy`, or run manually with `upload-only`, `publish` (upload and submit), or `publish-only` (submit the existing upload). |
 | `make check` | Typecheck, unit tests, build. Run before committing. |
 | `make test` / `make typecheck` | Vitest / `tsc --noEmit`. |
 | `make e2e` | Real Chromium via Playwright (needs `npx playwright install chromium`). Wipes `dist/chromium`. |

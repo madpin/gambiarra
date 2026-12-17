@@ -109,6 +109,7 @@ writeFileSync(notesFile, notes)
 const url = run('gh', ['release', 'create', tag, zip, '--repo', repo, '--verify-tag', '--title', `Gambiarra ${version}`, '--notes-file', notesFile])
 rmSync(notesFile, { force: true })
 ok(`Released: ${url}`)
+ok(`Chrome Web Store upload runs in GitHub Actions: https://github.com/${repo}/actions/workflows/chrome-web-store.yml`)
 
 // Your own browser: the installed copy (built from source, full by default) is separate from the zip. Rebuild and reload
 // it, as after any change, if it is installed here.

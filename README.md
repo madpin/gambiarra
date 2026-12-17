@@ -304,6 +304,8 @@ make deploy       # publish the version as a GitHub release, then update your br
 node docs/screenshots/shoot.mjs   # retake the README screenshots (after a build)
 ```
 
+The [Chrome Web Store workflow](.github/workflows/chrome-web-store.yml) uploads the tagged store ZIP and submits it for review after `make deploy`. For manual runs, choose `upload-only`, `publish` (upload and submit), or `publish-only` (submit the package already uploaded). Run `make webstore-status` with `CWS_SERVICE_ACCOUNT_FILE` set to check the published and submitted versions.
+
 TypeScript, Preact for the UI, esbuild and Vite to build, Vitest and Playwright to test. The runtime that makes disabled
 features free, the bridge's policy, and how to add a feature are in [docs/DESIGN.md](docs/DESIGN.md). Notes for AI
 assistants working on the code are in [AGENTS.md](AGENTS.md), and the history is in [CHANGELOG.md](CHANGELOG.md).

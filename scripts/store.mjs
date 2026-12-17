@@ -143,21 +143,23 @@ const staging = mkdtempSync(join(dist, 'store-'))
 try {
   const extension = join(staging, 'chromium')
   const manifest = buildLeanChromium(extension)
-  const context = await chromium.launchPersistentContext(join(staging, 'profile'), {
-    channel: 'chromium',
-    headless: true,
-    args: ['--disable-background-networking', `--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
-    viewport,
-    deviceScaleFactor: 1,
-    colorScheme: 'light',
-    locale: 'en-US',
-    timezoneId: 'UTC',
-  })
-  try {
-    const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker')
-    await shoot(context, new URL(worker.url()).host)
-  } finally {
-    await context.close()
+  if (!process.argv.includes('--zip-only')) {
+    const context = await chromium.launchPersistentContext(join(staging, 'profile'), {
+      channel: 'chromium',
+      headless: true,
+      args: ['--disable-background-networking', `--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+      viewport,
+      deviceScaleFactor: 1,
+      colorScheme: 'light',
+      locale: 'en-US',
+      timezoneId: 'UTC',
+    })
+    try {
+      const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker')
+      await shoot(context, new URL(worker.url()).host)
+    } finally {
+      await context.close()
+    }
   }
   copyFileSync(join(store, iconName), join(extension, manifest.icons[128]))
   const candidate = join(staging, 'upload.zip')

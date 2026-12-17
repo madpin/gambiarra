@@ -5,6 +5,11 @@ and the project follows [Semantic Versioning](https://semver.org/) once it has a
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-17
+
+### Added
+- GitHub releases upload and submit the Chrome Web Store package for review.
+
 ## [0.16.1] - 2026-12-16
 
 ### Added
